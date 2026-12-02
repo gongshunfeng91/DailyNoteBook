@@ -131,10 +131,10 @@ fun monthOnlyLabel(millis: Long): String =
     SimpleDateFormat("M月", Locale.getDefault()).format(Date(millis))
 
 fun monthFilterLabel(millis: Long?): String =
-    millis?.let(::yearMonthLabel) ?: "全部记录"
+    millis?.let(::yearMonthLabel) ?: "全部时间"
 
 fun birthdayMonthFilterLabel(millis: Long?): String =
-    millis?.let(::monthOnlyLabel) ?: "全部记录"
+    millis?.let(::monthOnlyLabel) ?: "全部时间"
 
 /** 自由日期区间文案 */
 fun customDateRangeLabel(start: Long, end: Long): String =
