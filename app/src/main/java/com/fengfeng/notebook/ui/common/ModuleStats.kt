@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fengfeng.notebook.ui.theme.HeaderGreen
+import kotlin.math.ceil
+import java.lang.Math.expm1
+import java.lang.Math.log1p
 
 /** 四个模块共用的「明细/统计」绿色头部 */
 @Composable
@@ -318,6 +321,7 @@ fun StatsXAxisLabels(
     ) {
         val slot = size.width / labels.size
         labels.forEachIndexed { index, text ->
+            if (text.isBlank()) return@forEachIndexed
             val layout = measurer.measure(
                 text = AnnotatedString(text),
                 style = textStyle,
@@ -349,6 +353,37 @@ fun StatsXAxisLabels(
     }
 }
 
+/**
+ * Y 轴换算。
+ *
+ * [nonLinear] 为 true 时用 log(1 + v) 压缩量级：
+ * 某天突然还贷十万也不会把几十块的柱子压成一条线。
+ * 刻度固定 6 个，线性时等距、对数时在 log 空间等距。
+ */
+private class YScale(values: List<Double>, private val nonLinear: Boolean) {
+    private val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    private val logMax = log1p(max).coerceAtLeast(0.001)
+
+    fun ratio(value: Double): Float = if (nonLinear) {
+        (log1p(value.coerceAtLeast(0.0)) / logMax).toFloat()
+    } else {
+        (value / max).toFloat()
+    }.coerceIn(0f, 1f)
+
+    fun ticks(count: Int = 6): List<Double> = (count - 1 downTo 0).map { i ->
+        val fraction = i.toDouble() / (count - 1)
+        if (nonLinear) expm1(fraction * logMax) else max * fraction
+    }
+
+    fun tickLabel(value: Double): String = when {
+        value >= 100 -> "%.0f".format(value)
+        value >= 10 -> "%.0f".format(value)
+        value >= 1 -> if (value % 1.0 == 0.0) "%.0f".format(value) else "%.1f".format(value)
+        value > 0 -> "%.1f".format(value)
+        else -> "0"
+    }
+}
+
 /** 通用柱状图：带 X/Y 轴；柱数超过 5 时不显示柱顶数值 */
 @Composable
 fun StatsBarChart(
@@ -360,6 +395,8 @@ fun StatsBarChart(
     rotateLabels: Boolean = true,
     showYAxis: Boolean = true,
     fitWidth: Boolean = false,
+    maxXTicks: Int = 0,
+    nonLinearY: Boolean = false,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -371,12 +408,18 @@ fun StatsBarChart(
         return
     }
 
-    val maxValue = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    val scale = YScale(values, nonLinearY)
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 9.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val showBarValue = showValuesAlways || values.size <= 5
     val chartHeight = 150.dp
+    val yTicks = scale.ticks()
+    val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
+        ceil(values.size.toFloat() / maxXTicks).toInt()
+    } else {
+        1
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -395,9 +438,9 @@ fun StatsBarChart(
                         .height(chartHeight),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("${maxValue.toInt()}", style = MaterialTheme.typography.labelSmall)
-                    Text("${(maxValue / 2).toInt()}", style = MaterialTheme.typography.labelSmall)
-                    Text("0", style = MaterialTheme.typography.labelSmall)
+                    yTicks.forEach { tick ->
+                        Text(scale.tickLabel(tick), style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
 
@@ -420,12 +463,12 @@ fun StatsBarChart(
                     val baseline = size.height - 24.dp.toPx()
                     val step = size.width / values.size
                     val barWidth = (step * 0.55f)
-                        .coerceAtMost(28.dp.toPx())
-                        .coerceAtLeast(2.dp.toPx())
+                        .coerceAtMost(if (values.size > 12) 12.dp.toPx() else 28.dp.toPx())
+                        .coerceAtLeast(1.dp.toPx())
 
                     if (showYAxis) {
-                        listOf(maxValue, maxValue / 2, 0.0).forEachIndexed { index, _ ->
-                            val y = top + (baseline - top) * index / 2f
+                        yTicks.forEachIndexed { i, _ ->
+                            val y = top + (baseline - top) * i / (yTicks.size - 1).toFloat()
                             drawLine(
                                 color = axisColor,
                                 start = Offset(0f, y),
@@ -448,9 +491,7 @@ fun StatsBarChart(
                     )
 
                     values.forEachIndexed { index, value ->
-                        val h = (value / maxValue * (baseline - top))
-                            .toFloat()
-                            .coerceAtLeast(1f)
+                        val h = (scale.ratio(value) * (baseline - top)).coerceAtLeast(1f)
                         val x = index * step + (step - barWidth) / 2
                         drawRect(
                             color = if (index == values.lastIndex) {
@@ -461,7 +502,7 @@ fun StatsBarChart(
                             topLeft = Offset(x, baseline - h),
                             size = Size(barWidth, h),
                         )
-                        if (showBarValue) {
+                        if (showBarValue && (index % xStride == 0 || index == values.lastIndex)) {
                             val text = measurer.measure(
                                 AnnotatedString(valueText(value)),
                                 style = valueStyle,
@@ -480,7 +521,9 @@ fun StatsBarChart(
                 }
 
                 StatsXAxisLabels(
-                    labels = List(values.size) { label(it) },
+                    labels = List(values.size) { index ->
+                        if (index % xStride == 0 || index == values.lastIndex) label(index) else ""
+                    },
                     width = chartWidth,
                     rotate = rotateLabels,
                 )
@@ -497,6 +540,9 @@ fun StatsLineChart(
     label: (Int) -> String,
     valueText: (Double) -> String,
     rotateLabels: Boolean = true,
+    fitWidth: Boolean = false,
+    maxXTicks: Int = 0,
+    nonLinearY: Boolean = false,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -508,22 +554,26 @@ fun StatsLineChart(
         return
     }
 
-    val maxValue = values.maxOf { it.second }.takeIf { it > 0 } ?: 1.0
+    val scale = YScale(values.map { it.second }, nonLinearY)
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 8.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val chartHeight = 160.dp
+    val yTicks = scale.ticks()
+    val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
+        ceil(values.size.toFloat() / maxXTicks).toInt()
+    } else {
+        1
+    }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        val yAxisWidth = 32.dp
-        val chartWidth = maxOf(
-            (maxWidth - yAxisWidth).coerceAtLeast(120.dp),
-            (values.size * 42).dp,
-        )
+        val yAxisWidth = 38.dp
+        val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
+        val chartWidth = if (fitWidth) available else maxOf(available, (values.size * 42).dp)
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
@@ -531,9 +581,9 @@ fun StatsLineChart(
                     .height(chartHeight),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(valueText(maxValue), fontSize = 8.sp, maxLines = 1)
-                Text(valueText(maxValue / 2), fontSize = 8.sp, maxLines = 1)
-                Text(valueText(0.0), fontSize = 8.sp, maxLines = 1)
+                yTicks.forEach { tick ->
+                    Text(scale.tickLabel(tick), fontSize = 8.sp, maxLines = 1)
+                }
             }
 
             val scrollState = rememberScrollState()
@@ -555,8 +605,8 @@ fun StatsLineChart(
                     val baseline = size.height - 24.dp.toPx()
                     val step = size.width / values.size
 
-                    listOf(maxValue, maxValue / 2, 0.0).forEachIndexed { index, _ ->
-                        val y = top + (baseline - top) * index / 2f
+                    yTicks.forEachIndexed { index, _ ->
+                        val y = top + (baseline - top) * index / (yTicks.size - 1).toFloat()
                         drawLine(
                             color = axisColor,
                             start = Offset(0f, y),
@@ -580,7 +630,7 @@ fun StatsLineChart(
                     val points = values.mapIndexed { index, (_, value) ->
                         Offset(
                             x = step * (index + 0.5f),
-                            y = baseline - (value / maxValue * (baseline - top)).toFloat(),
+                            y = baseline - scale.ratio(value) * (baseline - top),
                         )
                     }
                     if (points.size > 1) {
@@ -594,6 +644,7 @@ fun StatsLineChart(
                         drawCircle(color = accent, radius = 3.dp.toPx(), center = point)
                     }
                     values.forEachIndexed { index, (_, value) ->
+                        if (index % xStride != 0 && index != values.lastIndex) return@forEachIndexed
                         val text = measurer.measure(AnnotatedString(valueText(value)), style = valueStyle)
                         val point = points[index]
                         drawText(
@@ -608,7 +659,9 @@ fun StatsLineChart(
                 }
 
                 StatsXAxisLabels(
-                    labels = List(values.size) { label(it) },
+                    labels = List(values.size) { index ->
+                        if (index % xStride == 0 || index == values.lastIndex) label(index) else ""
+                    },
                     width = chartWidth,
                     rotate = rotateLabels,
                 )

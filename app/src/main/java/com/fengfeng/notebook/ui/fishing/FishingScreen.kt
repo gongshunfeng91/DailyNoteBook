@@ -643,6 +643,9 @@ private fun LazyListScope.fishingStatsItems(
                     SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(daily[it].first))
                 },
                 valueText = { "%.1f".format(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }
@@ -658,6 +661,9 @@ private fun LazyListScope.fishingStatsItems(
                 accent = HeaderGreen,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
                 valueText = { "%.1f".format(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }
@@ -673,6 +679,9 @@ private fun LazyListScope.fishingStatsItems(
                 accent = HeaderGreen,
                 label = { SimpleDateFormat("yyyy", Locale.getDefault()).format(Date(yearly[it].first)) },
                 valueText = { "%.1f".format(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }

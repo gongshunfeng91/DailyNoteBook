@@ -560,6 +560,9 @@ private fun LazyListScope.socialStatsItems(
                     SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(daily[it].first))
                 },
                 valueText = { money(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }
@@ -576,6 +579,9 @@ private fun LazyListScope.socialStatsItems(
                 accent = accent,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
                 valueText = { money(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }

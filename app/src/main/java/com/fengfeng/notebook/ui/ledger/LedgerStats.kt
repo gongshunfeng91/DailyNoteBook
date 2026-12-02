@@ -62,7 +62,8 @@ import com.fengfeng.notebook.ui.common.GroupCard
 import com.fengfeng.notebook.ui.common.GroupHeader
 import com.fengfeng.notebook.ui.common.CategoryIcon
 import com.fengfeng.notebook.ui.common.categoryIcon
-import com.fengfeng.notebook.ui.common.StatsXAxisLabels
+import com.fengfeng.notebook.ui.common.StatsBarChart
+import com.fengfeng.notebook.ui.common.StatsLineChart
 import com.fengfeng.notebook.ui.common.money
 import com.fengfeng.notebook.ui.theme.AmountExpense
 import com.fengfeng.notebook.ui.theme.AmountIncome
@@ -191,7 +192,17 @@ fun LazyListScope.statsItems(
         GroupHeader("每日对比")
         GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
-                LineChartSimple(daily, accent)
+                StatsLineChart(
+                    values = daily,
+                    accent = accent,
+                    label = {
+                        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(daily[it].first))
+                    },
+                    valueText = { money(it) },
+                    fitWidth = true,
+                    maxXTicks = 12,
+                    nonLinearY = true,
+                )
             }
         }
     }
@@ -206,7 +217,17 @@ fun LazyListScope.statsItems(
         GroupHeader("月度对比")
         GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
-                BarChartSimple(monthly, accent, showYAxis = true, monthly = true)
+                StatsBarChart(
+                    values = monthly.map { it.second },
+                    accent = accent,
+                    label = {
+                        SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first))
+                    },
+                    valueText = { money(it) },
+                    fitWidth = true,
+                    maxXTicks = 12,
+                    nonLinearY = true,
+                )
             }
         }
     }
@@ -221,7 +242,17 @@ fun LazyListScope.statsItems(
         GroupHeader("年度对比")
         GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
-                BarChartSimple(yearly, accent, showYAxis = true, yearly = true)
+                StatsBarChart(
+                    values = yearly.map { it.second },
+                    accent = accent,
+                    label = {
+                        SimpleDateFormat("yyyy", Locale.getDefault()).format(Date(yearly[it].first))
+                    },
+                    valueText = { money(it) },
+                    fitWidth = true,
+                    maxXTicks = 12,
+                    nonLinearY = true,
+                )
             }
         }
     }
@@ -515,245 +546,6 @@ private fun CategorySummaryRow(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun BarChartSimple(
-    values: List<Pair<Long, Double>>,
-    color: Color,
-    showYAxis: Boolean,
-    monthly: Boolean = false,
-    yearly: Boolean = false,
-) {
-    if (values.isEmpty()) {
-        Text(
-            text = "暂无数据",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-
-    val max = values.maxOf { it.second }.coerceAtLeast(1.0)
-    val measurer = rememberTextMeasurer()
-    val valueStyle = TextStyle(fontSize = 8.sp, color = color)
-    val axisColor = MaterialTheme.colorScheme.outlineVariant
-    val chartHeight = 160.dp
-    val labelFormat = when {
-        yearly -> SimpleDateFormat("yyyy", Locale.getDefault())
-        monthly -> SimpleDateFormat("yyyy-MM", Locale.getDefault())
-        else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val yAxisWidth = 32.dp
-        val chartWidth = maxOf(
-            (maxWidth - yAxisWidth).coerceAtLeast(120.dp),
-            (values.size * 46).dp,
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            if (showYAxis) {
-                Column(
-                    modifier = Modifier
-                        .width(yAxisWidth)
-                        .height(chartHeight),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(axisValue(max), fontSize = 8.sp, maxLines = 1)
-                    Text(axisValue(max / 2), fontSize = 8.sp, maxLines = 1)
-                    Text("0", fontSize = 8.sp, maxLines = 1)
-                }
-            }
-
-            val scrollState = rememberScrollState()
-            // 默认滚到最右，先看到最新日期
-            LaunchedEffect(scrollState.maxValue) {
-                scrollState.scrollTo(scrollState.maxValue)
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(scrollState),
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .width(chartWidth)
-                        .height(chartHeight),
-                ) {
-                    val top = 14.dp.toPx()
-                    val baseline = size.height - 24.dp.toPx()
-                    val step = size.width / values.size
-                    val barWidth = (step * 0.55f)
-                        .coerceAtLeast(2.dp.toPx())
-                        .coerceAtMost(30.dp.toPx())
-
-                    listOf(max, max / 2, 0.0).forEachIndexed { index, _ ->
-                        val y = top + (baseline - top) * index / 2f
-                        drawLine(
-                            color = axisColor,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 0.5.dp.toPx(),
-                        )
-                    }
-                    drawLine(
-                        color = axisColor,
-                        start = Offset(0f, top),
-                        end = Offset(0f, baseline),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                    drawLine(
-                        color = axisColor,
-                        start = Offset(0f, baseline),
-                        end = Offset(size.width, baseline),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-
-                    values.forEachIndexed { index, (_, value) ->
-                        val barHeight = (value / max * (baseline - top))
-                            .toFloat()
-                            .coerceAtLeast(1f)
-                        val x = index * step + (step - barWidth) / 2
-                        drawRoundRect(
-                            color = color,
-                            topLeft = Offset(x, baseline - barHeight),
-                            size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-                        )
-                        if (values.size <= 5) {
-                            val layout = measurer.measure(
-                                AnnotatedString(axisValue(value)),
-                                style = valueStyle,
-                            )
-                            drawText(
-                                textLayoutResult = layout,
-                                topLeft = Offset(
-                                    x = (x + (barWidth - layout.size.width) / 2)
-                                        .coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f)),
-                                    y = (baseline - barHeight - layout.size.height - 2.dp.toPx())
-                                        .coerceAtLeast(0f),
-                                ),
-                            )
-                        }
-                    }
-                }
-
-                StatsXAxisLabels(
-                    labels = values.map { labelFormat.format(Date(it.first)) },
-                    width = chartWidth,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LineChartSimple(
-    values: List<Pair<Long, Double>>,
-    color: Color,
-) {
-    if (values.isEmpty()) {
-        Text(
-            text = "暂无数据",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-
-    val max = values.maxOf { it.second }.coerceAtLeast(1.0)
-    val axisColor = MaterialTheme.colorScheme.outlineVariant
-    val chartHeight = 160.dp
-    val labelFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val yAxisWidth = 32.dp
-        val chartWidth = maxOf(
-            (maxWidth - yAxisWidth).coerceAtLeast(120.dp),
-            (values.size * 42).dp,
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .width(yAxisWidth)
-                    .height(chartHeight),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(axisValue(max), fontSize = 8.sp, maxLines = 1)
-                Text(axisValue(max / 2), fontSize = 8.sp, maxLines = 1)
-                Text("0", fontSize = 8.sp, maxLines = 1)
-            }
-
-            val scrollState = rememberScrollState()
-            // 默认滚到最右，先看到最新日期
-            LaunchedEffect(scrollState.maxValue) {
-                scrollState.scrollTo(scrollState.maxValue)
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(scrollState),
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .width(chartWidth)
-                        .height(chartHeight),
-                ) {
-                    val top = 14.dp.toPx()
-                    val baseline = size.height - 24.dp.toPx()
-                    val step = size.width / values.size
-
-                    listOf(max, max / 2, 0.0).forEachIndexed { index, _ ->
-                        val y = top + (baseline - top) * index / 2f
-                        drawLine(
-                            color = axisColor,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 0.5.dp.toPx(),
-                        )
-                    }
-                    drawLine(
-                        color = axisColor,
-                        start = Offset(0f, top),
-                        end = Offset(0f, baseline),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                    drawLine(
-                        color = axisColor,
-                        start = Offset(0f, baseline),
-                        end = Offset(size.width, baseline),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-
-                    val points = values.mapIndexed { index, (_, value) ->
-                        Offset(
-                            x = step * (index + 0.5f),
-                            y = baseline - (value / max * (baseline - top)).toFloat(),
-                        )
-                    }
-                    if (points.size > 1) {
-                        val path = Path().apply {
-                            moveTo(points.first().x, points.first().y)
-                            points.drop(1).forEach { lineTo(it.x, it.y) }
-                        }
-                        drawPath(
-                            path = path,
-                            color = color,
-                            style = Stroke(width = 2.dp.toPx()),
-                        )
-                    }
-                    points.forEach {
-                        drawCircle(color = color, radius = 3.dp.toPx(), center = it)
-                    }
-                }
-
-                StatsXAxisLabels(
-                    labels = values.map { labelFormat.format(Date(it.first)) },
-                    width = chartWidth,
-                )
-            }
         }
     }
 }

@@ -549,6 +549,9 @@ private fun LazyListScope.exerciseStatsItems(
                             .format(Date(weightPoints[it].first))
                     },
                     valueText = { "%.1f".format(it) },
+                    fitWidth = true,
+                    maxXTicks = 12,
+                    nonLinearY = true,
                 )
             }
         }
@@ -568,6 +571,9 @@ private fun LazyListScope.exerciseStatsItems(
                 },
                 valueText = { "${it.toInt()}分" },
                 showValuesAlways = true,
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
     }
@@ -583,6 +589,9 @@ private fun LazyListScope.exerciseStatsItems(
                 accent = HeaderGreen,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
                 valueText = { "${it.toInt()}分" },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
             )
         }
         Spacer(Modifier.height(24.dp))
