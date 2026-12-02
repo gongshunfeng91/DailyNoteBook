@@ -560,6 +560,7 @@ private fun LazyListScope.socialStatsItems(
                 accent = accent,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
                 valueText = { money(it) },
+                showValuesAlways = true,
                 fitWidth = true,
                 maxXTicks = 12,
                 nonLinearY = true,

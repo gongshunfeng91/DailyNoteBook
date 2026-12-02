@@ -306,6 +306,7 @@ fun StatsXAxisLabels(
     labels: List<String>,
     width: Dp,
     rotate: Boolean = true,
+    inset: Dp = 0.dp,
 ) {
     if (labels.isEmpty()) return
     val measurer = rememberTextMeasurer()
@@ -319,7 +320,8 @@ fun StatsXAxisLabels(
             .width(width)
             .height(if (rotate) 48.dp else 18.dp),
     ) {
-        val slot = size.width / labels.size
+        val insetPx = inset.toPx()
+        val slot = (size.width - insetPx * 2) / labels.size
         labels.forEachIndexed { index, text ->
             if (text.isBlank()) return@forEachIndexed
             val layout = measurer.measure(
@@ -331,7 +333,7 @@ fun StatsXAxisLabels(
             if (rotate) {
                 // 45° 旋转后文字会伸出槽位，首尾两个刻度往里收一点，避免被裁掉
                 val halfExtent = (layout.size.width + layout.size.height) * 0.354f
-                val cx = (slot * (index + 0.5f)).coerceIn(
+                val cx = (insetPx + slot * (index + 0.5f)).coerceIn(
                     halfExtent,
                     (size.width - halfExtent).coerceAtLeast(halfExtent),
                 )
@@ -349,7 +351,7 @@ fun StatsXAxisLabels(
                 drawText(
                     textLayoutResult = layout,
                     topLeft = Offset(
-                        slot * index + (slot - layout.size.width) / 2f,
+                        insetPx + slot * index + (slot - layout.size.width) / 2f,
                         (size.height - layout.size.height) / 2f,
                     ),
                 )
@@ -435,13 +437,18 @@ fun StatsBarChart(
     } else {
         1
     }
+    val onlyPeakLabel = values.size > 31
+    val peakIndex = values.indices.maxByOrNull { values[it] } ?: -1
+    val plotInset = if (rotateLabels) 26.dp else 0.dp
+    fun showValueAt(index: Int): Boolean =
+        if (onlyPeakLabel) index == peakIndex else index % xStride == 0 || index == values.lastIndex
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        val yAxisWidth = if (showYAxis) 38.dp else 0.dp
+        val yAxisWidth = if (showYAxis) 30.dp else 0.dp
         val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
         // fitWidth：固定条数的分类统计不横向滚动，一屏显示全部
         val chartWidth = if (fitWidth) available else maxOf(available, (values.size * 34).dp)
@@ -476,7 +483,8 @@ fun StatsBarChart(
                 ) {
                     val top = 14.dp.toPx()
                     val baseline = size.height - 24.dp.toPx()
-                    val step = size.width / values.size
+                    val inset = plotInset.toPx()
+                    val step = (size.width - inset * 2) / values.size
                     val barWidth = (step * 0.55f)
                         .coerceAtMost(if (values.size > 12) 12.dp.toPx() else 28.dp.toPx())
                         .coerceAtLeast(1.dp.toPx())
@@ -507,7 +515,7 @@ fun StatsBarChart(
 
                     values.forEachIndexed { index, value ->
                         val h = (scale.ratio(value) * (baseline - top)).coerceAtLeast(1f)
-                        val x = index * step + (step - barWidth) / 2
+                        val x = inset + index * step + (step - barWidth) / 2
                         drawRect(
                             color = if (index == values.lastIndex) {
                                 accent
@@ -517,7 +525,7 @@ fun StatsBarChart(
                             topLeft = Offset(x, baseline - h),
                             size = Size(barWidth, h),
                         )
-                        if (showBarValue && (index % xStride == 0 || index == values.lastIndex)) {
+                        if (showBarValue && showValueAt(index)) {
                             val text = measurer.measure(
                                 AnnotatedString(valueText(value)),
                                 style = valueStyle,
@@ -541,6 +549,7 @@ fun StatsBarChart(
                     },
                     width = chartWidth,
                     rotate = rotateLabels,
+                    inset = plotInset,
                 )
             }
         }
@@ -583,13 +592,18 @@ fun StatsLineChart(
     } else {
         1
     }
+    val onlyPeakLabel = values.size > 31
+    val peakIndex = values.indices.maxByOrNull { values[it].second } ?: -1
+    val plotInset = if (rotateLabels) 26.dp else 0.dp
+    fun showValueAt(index: Int): Boolean =
+        if (onlyPeakLabel) index == peakIndex else index % xStride == 0 || index == values.lastIndex
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        val yAxisWidth = 38.dp
+        val yAxisWidth = 30.dp
         val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
         val chartWidth = if (fitWidth) available else maxOf(available, (values.size * 42).dp)
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -621,7 +635,8 @@ fun StatsLineChart(
                 ) {
                     val top = 14.dp.toPx()
                     val baseline = size.height - 24.dp.toPx()
-                    val step = size.width / values.size
+                    val inset = plotInset.toPx()
+                    val step = (size.width - inset * 2) / values.size
 
                     yTicks.forEachIndexed { index, _ ->
                         val y = top + (baseline - top) * index / (yTicks.size - 1).toFloat()
@@ -647,7 +662,7 @@ fun StatsLineChart(
 
                     val points = values.mapIndexed { index, (_, value) ->
                         Offset(
-                            x = step * (index + 0.5f),
+                            x = inset + step * (index + 0.5f),
                             y = baseline - scale.ratio(value) * (baseline - top),
                         )
                     }
@@ -664,7 +679,7 @@ fun StatsLineChart(
                         }
                     }
                     values.forEachIndexed { index, (_, value) ->
-                        if (index % xStride != 0 && index != values.lastIndex) return@forEachIndexed
+                        if (!showValueAt(index)) return@forEachIndexed
                         val text = measurer.measure(AnnotatedString(valueText(value)), style = valueStyle)
                         val point = points[index]
                         drawText(
@@ -684,6 +699,7 @@ fun StatsLineChart(
                     },
                     width = chartWidth,
                     rotate = rotateLabels,
+                    inset = plotInset,
                 )
             }
         }
