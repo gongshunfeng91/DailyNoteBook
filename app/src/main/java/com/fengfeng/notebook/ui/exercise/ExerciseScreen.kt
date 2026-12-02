@@ -154,8 +154,6 @@ class ExerciseViewModel @Inject constructor(
                     lastError = null,
                 )
             )
-            // 静默同步：成功不弹提示，失败由通知提醒
-            syncer.syncSoon()
         }
     }
 
@@ -167,35 +165,30 @@ class ExerciseViewModel @Inject constructor(
                 dao.markDeleted(record.id, deleteRemote = deleteRemote)
             }
             _message.value = if (deleteRemote) "已删除（含云端）" else "已删除（仅本地）"
-            syncer.syncSoon()
         }
     }
 
     fun addType(name: String, iconKey: String = "") {
         viewModelScope.launch {
             options.add(OptionKind.EXERCISE_TYPE, name, iconKey = iconKey)
-            syncer.syncSoon()
         }
     }
 
     fun renameType(item: OptionItem, name: String, iconKey: String) {
         viewModelScope.launch {
             options.rename(item, name, iconKey = iconKey)
-            syncer.syncSoon()
         }
     }
 
     fun deleteType(item: OptionItem) {
         viewModelScope.launch {
             options.disable(item)
-            syncer.syncSoon()
         }
     }
 
     fun reorderTypes(items: List<OptionItem>) {
         viewModelScope.launch {
             options.reorder(items)
-            syncer.syncSoon()
         }
     }
 

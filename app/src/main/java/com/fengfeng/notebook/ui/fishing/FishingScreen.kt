@@ -209,8 +209,6 @@ class FishingViewModel @Inject constructor(
                     lastError = null,
                 )
             )
-            // 静默同步：成功不弹提示，失败由通知提醒
-            syncer.syncSoon()
 
             if (media.isEmpty()) return@launch
 
@@ -241,7 +239,6 @@ class FishingViewModel @Inject constructor(
             } else {
                 "附件成功 $uploaded/${media.size} 个，失败的请重新选择"
             }
-            syncer.syncSoon()
         }
     }
 
@@ -253,35 +250,30 @@ class FishingViewModel @Inject constructor(
                 dao.markDeleted(entry.id, deleteRemote = deleteRemote)
             }
             _message.value = if (deleteRemote) "已删除（含云端）" else "已删除（仅本地）"
-            syncer.syncSoon()
         }
     }
 
     fun addSpecies(name: String, iconKey: String = "") {
         viewModelScope.launch {
             options.add(OptionKind.FISH_SPECIES, name, iconKey = iconKey)
-            syncer.syncSoon()
         }
     }
 
     fun renameSpecies(item: OptionItem, name: String, iconKey: String) {
         viewModelScope.launch {
             options.rename(item, name, iconKey = iconKey)
-            syncer.syncSoon()
         }
     }
 
     fun deleteSpecies(item: OptionItem) {
         viewModelScope.launch {
             options.disable(item)
-            syncer.syncSoon()
         }
     }
 
     fun reorderSpecies(items: List<OptionItem>) {
         viewModelScope.launch {
             options.reorder(items)
-            syncer.syncSoon()
         }
     }
 

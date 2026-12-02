@@ -1,6 +1,5 @@
 package com.fengfeng.notebook.sync
 
-import android.content.Context
 import android.util.Log
 import com.fengfeng.notebook.data.NoteTable
 import com.fengfeng.notebook.data.config.ConfigRepository
@@ -16,19 +15,12 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.network.FeishuAuthException
 import com.fengfeng.notebook.network.FeishuClient
 import com.fengfeng.notebook.network.FeishuPermissionException
-import com.fengfeng.notebook.notification.NotificationService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,7 +70,6 @@ data class SyncReport(
  */
 @Singleton
 class SyncEngine @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val client: FeishuClient,
     private val config: ConfigRepository,
     private val options: OptionRepository,
@@ -88,7 +79,6 @@ class SyncEngine @Inject constructor(
     private val socialDao: SocialDao,
     private val fishingDao: FishingDao,
     private val birthdayDao: BirthdayDao,
-    private val notifications: NotificationService,
 ) {
 
     private val adapters: List<TableAdapter> = listOf(
@@ -100,53 +90,9 @@ class SyncEngine @Inject constructor(
     )
 
     private val mutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     @Volatile
     var isRunning: Boolean = false
         private set
-
-    /**
-     * 新增/修改/删除后的即时上传信号。
-     *
-     * 用单消费者队列而不是「取消上一个 Job」：同步进行中又发生改动时，
-     * 只会在当前这轮结束后补跑一次，不会把正在发的网络请求打断
-     * （否则可能出现云端已建记录、本地没拿到 record_id 的重复数据）。
-     */
-    private val trigger = Channel<Unit>(Channel.CONFLATED)
-
-    init {
-        scope.launch {
-            for (signal in trigger) {
-                // 还没配置飞书应用/token：静默跳过，不能每存一条就弹一次同步失败
-                if (configError() != null) continue
-                runCatching { syncToCloud(checkStructure = false) }
-                    .onSuccess { report -> notifyIfProblem(report) }
-                    .onFailure { Log.w(TAG, "后台同步失败：${it.message}") }
-            }
-        }
-    }
-
-    /** 保存/删除后立刻推一次云端；成功静默，失败才发通知 */
-    fun syncSoon() {
-        trigger.trySend(Unit)
-    }
-
-    private suspend fun notifyIfProblem(report: SyncReport) {
-        if (report.fatalError == null && report.failed == 0) return
-        runCatching {
-            SyncNotifier(context).notifyProblem(report)
-            notifications.record(
-                title = "同步失败",
-                message = if (report.fatalError != null) {
-                    report.fatalError
-                } else {
-                    "有 ${report.failed} 条记录同步失败，打开 App 查看原因"
-                },
-                isError = true,
-            )
-        }.onFailure { Log.w(TAG, "同步失败通知发送失败：${it.message}") }
-    }
 
     /** 首页同步：只推本地到云端，并先检测表结构 */
     suspend fun syncToCloud(
@@ -385,7 +331,30 @@ class SyncEngine @Inject constructor(
             val toDelete = dirty.filter { it.syncState == SyncState.DELETED && it.deleteRemote }
             val toCreate = dirty.filter {
                 it.syncState != SyncState.DELETED && it.remoteId.isNullOrBlank()
+            }.toMutableList()
+
+            // 云端已建好、本地还没来得及回写 record_id 的情况（例如保存瞬间被杀进程）：
+            // 先按唯一ID认领，避免下一次同步又新增一条重复记录
+            if (toCreate.isNotEmpty()) {
+                val remote = fetchRemote(adapter.table, skipped)
+                if (remote != null) {
+                    val uuidToId = mutableMapOf<String, String>()
+                    remote.forEach { raw ->
+                        val id = raw.textOrEmpty(RECORD_ID)
+                        val uuid = raw.textOrEmpty(Fields.UUID)
+                        if (id.isNotBlank() && uuid.isNotBlank() && !uuidToId.containsKey(uuid)) {
+                            uuidToId[uuid] = id
+                        }
+                    }
+                    val adopted = toCreate.filter { uuidToId.containsKey(it.uuid) }
+                    adopted.forEach { row ->
+                        adapter.markPushed(row.id, uuidToId.getValue(row.uuid))
+                        pushed++
+                    }
+                    toCreate.removeAll(adopted)
+                }
             }
+
             val toUpdate = dirty.filter {
                 it.syncState != SyncState.DELETED && !it.remoteId.isNullOrBlank()
             }
@@ -723,6 +692,13 @@ class SyncEngine @Inject constructor(
         )
 
         NoteTable.EXERCISE -> listOf(Fields.EXERCISE_TYPE to OptionKind.EXERCISE_TYPE)
+        // 选项表的「名称」用户可能改成单选：本地新增选项时，候选值也要补进云端
+        NoteTable.LEDGER_CATEGORY -> listOf(
+            Fields.OPTION_NAME to OptionKind.LEDGER_CATEGORY,
+            Fields.OPTION_USAGE to null,
+        )
+        NoteTable.EXERCISE_TYPE -> listOf(Fields.OPTION_NAME to OptionKind.EXERCISE_TYPE)
+        NoteTable.FISH_SPECIES -> listOf(Fields.OPTION_NAME to OptionKind.FISH_SPECIES)
         NoteTable.SOCIAL -> listOf(Fields.SOCIAL_DIRECTION to null)
         NoteTable.FISHING -> listOf(Fields.FISH_SPECIES to OptionKind.FISH_SPECIES)
         NoteTable.BIRTHDAY -> listOf(

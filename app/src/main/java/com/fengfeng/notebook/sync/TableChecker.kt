@@ -214,14 +214,15 @@ class TableChecker @Inject constructor(
 
         NoteTable.LEDGER_CATEGORY -> listOf(
             Fields.UUID to TYPE_TEXT,
-            Fields.OPTION_NAME to TYPE_TEXT,
+            // 用户可能把「名称」改成单选，读写都兼容，不做类型修复
+            Fields.OPTION_NAME to TYPE_ANY,
             Fields.OPTION_SORT to TYPE_NUMBER,
             Fields.OPTION_USAGE to TYPE_SELECT,
         )
 
         NoteTable.EXERCISE_TYPE, NoteTable.FISH_SPECIES -> listOf(
             Fields.UUID to TYPE_TEXT,
-            Fields.OPTION_NAME to TYPE_TEXT,
+            Fields.OPTION_NAME to TYPE_ANY,
             Fields.OPTION_SORT to TYPE_NUMBER,
         )
     }

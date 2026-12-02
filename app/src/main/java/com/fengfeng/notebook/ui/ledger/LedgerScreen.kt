@@ -132,8 +132,6 @@ class LedgerViewModel @Inject constructor(
                     lastError = null,
                 )
             )
-            // 静默同步：成功不弹提示，失败由通知提醒
-            syncer.syncSoon()
         }
     }
 
@@ -146,7 +144,6 @@ class LedgerViewModel @Inject constructor(
                 dao.markDeleted(entry.id, deleteRemote = deleteRemote)
             }
             _message.value = if (deleteRemote) "已删除（含云端）" else "已删除（仅本地）"
-            syncer.syncSoon()
         }
     }
 
@@ -158,7 +155,6 @@ class LedgerViewModel @Inject constructor(
     fun addCategory(name: String, usage: String?, iconKey: String = "") {
         viewModelScope.launch {
             options.add(OptionKind.LEDGER_CATEGORY, name, usage, iconKey)
-            syncer.syncSoon()
         }
     }
 
@@ -171,7 +167,6 @@ class LedgerViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             options.rename(item, newName, usage, iconKey)
-            syncer.syncSoon()
         }
     }
 
@@ -182,7 +177,6 @@ class LedgerViewModel @Inject constructor(
                 dao.replaceCategory(item.name, "其他")
             }
             options.disable(item)
-            syncer.syncSoon()
         }
     }
 
@@ -190,7 +184,6 @@ class LedgerViewModel @Inject constructor(
     fun reorderCategories(items: List<OptionItem>) {
         viewModelScope.launch {
             options.reorder(items)
-            syncer.syncSoon()
         }
     }
 

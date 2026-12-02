@@ -78,7 +78,6 @@ class BirthdayRefresher @Inject constructor(
                 changed = true
             }
         }
-        if (changed) syncer.syncSoon()
         return changed
     }
 
@@ -94,7 +93,6 @@ class BirthdayRefresher @Inject constructor(
             if (updated.updatedFlag == BirthdayEntry.YES) success++ else failed++
         }
 
-        if (lunarEntries.isNotEmpty()) syncer.syncSoon()
         return success to failed
     }
 
@@ -103,7 +101,6 @@ class BirthdayRefresher @Inject constructor(
         val updated = refresh(entry, force = true)
         if (updated != entry) {
             save(entry, updated)
-            syncer.syncSoon()
         }
         return updated
     }

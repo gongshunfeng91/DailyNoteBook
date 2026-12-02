@@ -11,6 +11,7 @@ import com.fengfeng.notebook.data.db.FishingDao
 import com.fengfeng.notebook.data.db.FishingDiary
 import com.fengfeng.notebook.data.db.LedgerDao
 import com.fengfeng.notebook.data.db.LedgerEntry
+import com.fengfeng.notebook.data.db.ledgerDirectionFromCloud
 import com.fengfeng.notebook.data.db.SocialDao
 import com.fengfeng.notebook.data.db.SocialGift
 import com.fengfeng.notebook.data.db.SyncRow
@@ -161,7 +162,7 @@ class LedgerAdapter(private val dao: LedgerDao) : TableAdapter {
                 id = local?.id ?: 0,
                 uuid = uuid,
                 date = fields.longOrZero(Fields.DATE).takeIf { it > 0 } ?: System.currentTimeMillis(),
-                direction = fields.textOrEmpty(Fields.LEDGER_DIRECTION).ifBlank { "支出" },
+                direction = ledgerDirectionFromCloud(fields.textOrEmpty(Fields.LEDGER_DIRECTION)),
                 amount = fields.doubleOrZero(Fields.AMOUNT),
                 category = fields.textOrEmpty(Fields.LEDGER_CATEGORY).ifBlank { "其他" },
                 detail = fields.textOrEmpty(Fields.LEDGER_DETAIL),

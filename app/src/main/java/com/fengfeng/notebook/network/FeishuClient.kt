@@ -388,7 +388,10 @@ class FeishuClient @Inject constructor(
             createField(table, Fields.UUID, FIELD_TYPE_TEXT)
         }
         if (hasUsage && Fields.OPTION_USAGE !in existing) {
-            createField(table, Fields.OPTION_USAGE, FIELD_TYPE_SELECT)
+            createField(
+                table, Fields.OPTION_USAGE, FIELD_TYPE_SELECT,
+                listOf("支出", "入账", "不计入收支"),
+            )
         }
         Unit
     }

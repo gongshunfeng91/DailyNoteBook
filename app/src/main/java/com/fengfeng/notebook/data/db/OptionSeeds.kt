@@ -114,7 +114,8 @@ object OptionSeeds {
 
     /** 固定单选值（不走选项表，写入前回写到对应字段的 options） */
     val FIXED = mapOf(
-        "收支" to listOf("支出", "收入", "不计入"),
+        "收支" to listOf("支出", "入账", "不计入收支"),
+        "类型" to listOf("支出", "入账", "不计入收支"),
         "支付方式" to listOf("微信", "支付宝", "抖音", "云闪付", "银行卡", "现金", "其他"),
         "方向" to listOf("送出", "收到"),
         "生日类型" to listOf(BirthdayEntry.SOLAR, BirthdayEntry.LUNAR),

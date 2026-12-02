@@ -147,7 +147,6 @@ class BirthdayViewModel @Inject constructor(
             if (refreshed.isLunar && refreshed.updatedFlag == BirthdayEntry.NO) {
                 _message.value = "农历换算失败，可点「重新换算」重试"
             }
-            syncer.syncSoon()
         }
     }
 
@@ -191,7 +190,6 @@ class BirthdayViewModel @Inject constructor(
                 dao.markDeleted(entry.id, deleteRemote = deleteRemote)
             }
             _message.value = if (deleteRemote) "已删除（含云端）" else "已删除（仅本地）"
-            syncer.syncSoon()
         }
     }
 

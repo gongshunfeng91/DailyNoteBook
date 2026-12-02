@@ -90,6 +90,25 @@ object Attach {
     }
 }
 
+/**
+ * 收支方向的口径转换。
+ *
+ * App 内部用「收入 / 不计入收支」，多维表格的单选只有「支出 / 入账 / 不计入收支」。
+ * 直接把「收入」写进单选会被飞书判作非法选项，表现出来就是收支单元格被清空。
+ */
+fun ledgerDirectionToCloud(value: String): String = when (value.trim()) {
+    "收入" -> "入账"
+    "不计入" -> "不计入收支"
+    "" -> "支出"
+    else -> value.trim()
+}
+
+fun ledgerDirectionFromCloud(value: String): String = when (value.trim()) {
+    "入账" -> "收入"
+    "" -> "支出"
+    else -> value.trim()
+}
+
 // ──────────────────────────────────────────────
 // 记账
 // ──────────────────────────────────────────────
@@ -128,7 +147,7 @@ data class LedgerEntry(
 
     override fun toFields(): Map<String, JsonElement> = buildJsonObject {
         put("日期", date)
-        put("收支", direction)
+        put("收支", ledgerDirectionToCloud(direction))
         put("金额", amount)
         put("分类", category)
         put("明细", detail)

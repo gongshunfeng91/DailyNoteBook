@@ -144,8 +144,6 @@ class SocialViewModel @Inject constructor(
                     lastError = null,
                 )
             )
-            // 静默同步：成功不弹提示，失败由通知提醒
-            syncer.syncSoon()
         }
     }
 
@@ -157,7 +155,6 @@ class SocialViewModel @Inject constructor(
                 dao.markDeleted(gift.id, deleteRemote = deleteRemote)
             }
             _message.value = if (deleteRemote) "已删除（含云端）" else "已删除（仅本地）"
-            syncer.syncSoon()
         }
     }
 
