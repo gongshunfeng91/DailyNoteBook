@@ -203,6 +203,7 @@ fun LazyListScope.statsItems(
                     maxXTicks = 12,
                     nonLinearY = true,
                     showPoints = false,
+                    horizontalPadding = 0.dp,
                 )
             }
         }
@@ -228,6 +229,7 @@ fun LazyListScope.statsItems(
                     fitWidth = true,
                     maxXTicks = 12,
                     nonLinearY = true,
+                    horizontalPadding = 0.dp,
                 )
             }
         }
@@ -253,6 +255,7 @@ fun LazyListScope.statsItems(
                     fitWidth = true,
                     maxXTicks = 12,
                     nonLinearY = true,
+                    horizontalPadding = 0.dp,
                 )
             }
         }

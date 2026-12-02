@@ -54,9 +54,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fengfeng.notebook.ui.theme.HeaderGreen
-import kotlin.math.ceil
 import java.lang.Math.expm1
 import java.lang.Math.log1p
+import kotlin.math.roundToInt
 
 /** 四个模块共用的「明细/统计」绿色头部 */
 @Composable
@@ -414,6 +414,7 @@ fun StatsBarChart(
     nonLinearY: Boolean = false,
     startYAtMin: Boolean = false,
     yTickCount: Int = 6,
+    horizontalPadding: Dp = 16.dp,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -432,21 +433,26 @@ fun StatsBarChart(
     val showBarValue = showValuesAlways || values.size <= 5
     val chartHeight = 150.dp
     val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
-    val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
-        ceil(values.size.toFloat() / maxXTicks).toInt()
+    // 刻度均匀落在首尾之间：最后一格和前一格间距与其它格一致
+    val tickIndices: Set<Int> = if (maxXTicks > 0 && values.size > maxXTicks) {
+        // 至少隔一个数据点画一个刻度，避免相邻两个标签挤在一起
+        val count = minOf(maxXTicks, (values.size + 1) / 2).coerceAtLeast(2).coerceAtMost(values.size)
+        (0 until count).map { i ->
+            (i * (values.size - 1).toFloat() / (count - 1).coerceAtLeast(1)).roundToInt()
+        }.toSet()
     } else {
-        1
+        values.indices.toSet()
     }
     val onlyPeakLabel = values.size > 31
     val peakIndex = values.indices.maxByOrNull { values[it] } ?: -1
     val plotInset = if (rotateLabels) 26.dp else 0.dp
     fun showValueAt(index: Int): Boolean =
-        if (onlyPeakLabel) index == peakIndex else index % xStride == 0 || index == values.lastIndex
+        if (onlyPeakLabel) index == peakIndex else index in tickIndices
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = horizontalPadding, vertical = 12.dp),
     ) {
         val yAxisWidth = if (showYAxis) 30.dp else 0.dp
         val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
@@ -545,7 +551,7 @@ fun StatsBarChart(
 
                 StatsXAxisLabels(
                     labels = List(values.size) { index ->
-                        if (index % xStride == 0 || index == values.lastIndex) label(index) else ""
+                        if (index in tickIndices) label(index) else ""
                     },
                     width = chartWidth,
                     rotate = rotateLabels,
@@ -570,6 +576,7 @@ fun StatsLineChart(
     startYAtMin: Boolean = false,
     yTickCount: Int = 6,
     showPoints: Boolean = true,
+    horizontalPadding: Dp = 16.dp,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -587,21 +594,26 @@ fun StatsLineChart(
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val chartHeight = 160.dp
     val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
-    val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
-        ceil(values.size.toFloat() / maxXTicks).toInt()
+    // 刻度均匀落在首尾之间：最后一格和前一格间距与其它格一致
+    val tickIndices: Set<Int> = if (maxXTicks > 0 && values.size > maxXTicks) {
+        // 至少隔一个数据点画一个刻度，避免相邻两个标签挤在一起
+        val count = minOf(maxXTicks, (values.size + 1) / 2).coerceAtLeast(2).coerceAtMost(values.size)
+        (0 until count).map { i ->
+            (i * (values.size - 1).toFloat() / (count - 1).coerceAtLeast(1)).roundToInt()
+        }.toSet()
     } else {
-        1
+        values.indices.toSet()
     }
     val onlyPeakLabel = values.size > 31
     val peakIndex = values.indices.maxByOrNull { values[it].second } ?: -1
     val plotInset = if (rotateLabels) 26.dp else 0.dp
     fun showValueAt(index: Int): Boolean =
-        if (onlyPeakLabel) index == peakIndex else index % xStride == 0 || index == values.lastIndex
+        if (onlyPeakLabel) index == peakIndex else index in tickIndices
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = horizontalPadding, vertical = 12.dp),
     ) {
         val yAxisWidth = 30.dp
         val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
@@ -695,7 +707,7 @@ fun StatsLineChart(
 
                 StatsXAxisLabels(
                     labels = List(values.size) { index ->
-                        if (index % xStride == 0 || index == values.lastIndex) label(index) else ""
+                        if (index in tickIndices) label(index) else ""
                     },
                     width = chartWidth,
                     rotate = rotateLabels,
