@@ -295,6 +295,7 @@ fun LedgerScreen(
                 if (tab == 1) {
                     statsItems(
                         items = visibleItems,
+                        allItems = items,
                         mode = statsMode,
                         onModeChange = { statsMode = it },
                         monthLabel = statsLabel,

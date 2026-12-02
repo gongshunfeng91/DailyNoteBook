@@ -379,7 +379,7 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
 
                 if (tab == 1) {
                     fishingStatsItems(
-                        all = monthItems,
+                        all = items,
                         month = monthItems,
                         expandedSpecies = speciesExpanded,
                         onToggleSpecies = { speciesExpanded = !speciesExpanded },
@@ -571,7 +571,7 @@ private fun LazyListScope.fishingStatsItems(
     onToggleSpecies: () -> Unit,
     onOpenSpeciesRanking: (String) -> Unit,
 ) {
-    if (month.isEmpty()) {
+    if (all.isEmpty() && month.isEmpty()) {
         statsEmpty("当前筛选下还没有钓鱼记录")
         return
     }

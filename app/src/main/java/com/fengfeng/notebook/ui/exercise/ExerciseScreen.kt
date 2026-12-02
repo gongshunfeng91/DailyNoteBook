@@ -285,7 +285,7 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
 
                 if (tab == 1) {
                     exerciseStatsItems(
-                        all = monthItems,
+                        all = items,
                         month = monthItems,
                         expandedTypes = typesExpanded,
                         onToggleTypes = { typesExpanded = !typesExpanded },
@@ -467,7 +467,7 @@ private fun LazyListScope.exerciseStatsItems(
     onToggleTypes: () -> Unit,
     onOpenTypeRanking: (String) -> Unit,
 ) {
-    if (month.isEmpty()) {
+    if (all.isEmpty() && month.isEmpty()) {
         statsEmpty("当前筛选下还没有运动记录")
         return
     }

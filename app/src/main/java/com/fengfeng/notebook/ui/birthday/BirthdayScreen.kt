@@ -292,7 +292,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
 
                 if (tab == 1) {
                     birthdayStatsItems(
-                        all = monthItems,
+                        all = items,
                         sorted = sorted,
                         upcomingExpanded = upcomingExpanded,
                         onToggleUpcoming = { upcomingExpanded = !upcomingExpanded },

@@ -278,7 +278,7 @@ fun SocialScreen(
 
                 if (tab == 1) {
                     socialStatsItems(
-                        all = monthItems,
+                        all = items,
                         month = monthItems,
                         mode = statsMode,
                         expandedPersons = personsExpanded,
