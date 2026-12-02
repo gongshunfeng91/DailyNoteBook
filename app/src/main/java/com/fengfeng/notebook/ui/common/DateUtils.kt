@@ -43,6 +43,17 @@ fun <T> groupByDayDesc(items: List<T>, dateOf: (T) -> Long): List<Pair<Long, Lis
         .toSortedMap(compareByDescending { it })
         .map { (day, rows) -> day to rows }
 
+/** 归一到当年 1 月 1 日 00:00，用于年度统计分组 */
+fun startOfYear(millis: Long): Long = Calendar.getInstance().apply {
+    timeInMillis = millis
+    set(Calendar.MONTH, Calendar.JANUARY)
+    set(Calendar.DAY_OF_MONTH, 1)
+    set(Calendar.HOUR_OF_DAY, 0)
+    set(Calendar.MINUTE, 0)
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
 /** 当天 23:59:59.999，闭区间筛选结束时间 */
 fun endOfDay(millis: Long): Long = Calendar.getInstance().apply {
     timeInMillis = millis

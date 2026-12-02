@@ -106,6 +106,7 @@ import com.fengfeng.notebook.ui.common.datePickerInitialMillis
 import com.fengfeng.notebook.ui.common.localDayFromPicker
 import com.fengfeng.notebook.ui.common.startOfDay
 import com.fengfeng.notebook.ui.common.startOfMonth
+import com.fengfeng.notebook.ui.common.startOfYear
 import com.fengfeng.notebook.ui.theme.AmountExpense
 import com.fengfeng.notebook.ui.theme.AmountIncome
 import com.fengfeng.notebook.ui.theme.HeaderGreen
@@ -547,26 +548,6 @@ private fun LazyListScope.socialStatsItems(
         }
     }
 
-    val daily = source.groupBy { startOfDay(it.date) }
-        .map { it.key to it.value.sumOf { g -> g.amount } }
-        .sortedBy { it.first }
-    item(key = "social_stats_daily") {
-        GroupHeader("每日金额")
-        StatsCard {
-            StatsBarChart(
-                values = daily.map { it.second },
-                accent = accent,
-                label = {
-                    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(daily[it].first))
-                },
-                valueText = { money(it) },
-                fitWidth = true,
-                maxXTicks = 12,
-                nonLinearY = true,
-            )
-        }
-    }
-
     val monthly = all.filter { it.direction == direction }
         .groupBy { startOfMonth(it.date) }
         .map { it.key to it.value.sumOf { g -> g.amount } }
@@ -578,6 +559,25 @@ private fun LazyListScope.socialStatsItems(
                 values = monthly.map { it.second },
                 accent = accent,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
+                valueText = { money(it) },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
+            )
+        }
+    }
+
+    val yearly = all.filter { it.direction == direction }
+        .groupBy { startOfYear(it.date) }
+        .map { it.key to it.value.sumOf { g -> g.amount } }
+        .sortedBy { it.first }
+    item(key = "social_stats_yearly") {
+        GroupHeader("年度金额")
+        StatsCard {
+            StatsBarChart(
+                values = yearly.map { it.second },
+                accent = accent,
+                label = { SimpleDateFormat("yyyy", Locale.getDefault()).format(Date(yearly[it].first)) },
                 valueText = { money(it) },
                 fitWidth = true,
                 maxXTicks = 12,

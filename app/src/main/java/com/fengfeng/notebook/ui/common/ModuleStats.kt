@@ -329,7 +329,12 @@ fun StatsXAxisLabels(
                 softWrap = false,
             )
             if (rotate) {
-                val cx = slot * (index + 0.5f)
+                // 45° 旋转后文字会伸出槽位，首尾两个刻度往里收一点，避免被裁掉
+                val halfExtent = (layout.size.width + layout.size.height) * 0.354f
+                val cx = (slot * (index + 0.5f)).coerceIn(
+                    halfExtent,
+                    (size.width - halfExtent).coerceAtLeast(halfExtent),
+                )
                 val cy = size.height / 2f
                 rotate(degrees = -45f, pivot = Offset(cx, cy)) {
                     drawText(
@@ -360,19 +365,27 @@ fun StatsXAxisLabels(
  * 某天突然还贷十万也不会把几十块的柱子压成一条线。
  * 刻度固定 6 个，线性时等距、对数时在 log 空间等距。
  */
-private class YScale(values: List<Double>, private val nonLinear: Boolean) {
-    private val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-    private val logMax = log1p(max).coerceAtLeast(0.001)
+private class YScale(
+    values: List<Double>,
+    private val nonLinear: Boolean,
+    startAtMin: Boolean = false,
+) {
+    private val rawMin = values.minOrNull() ?: 0.0
+    private val rawMax = values.maxOrNull() ?: 0.0
+    private val min = if (startAtMin) rawMin else 0.0
+    private val max = rawMax.takeIf { it > min } ?: (min + 1.0)
+    private val span = max - min
+    private val logSpan = log1p(span).coerceAtLeast(0.001)
 
     fun ratio(value: Double): Float = if (nonLinear) {
-        (log1p(value.coerceAtLeast(0.0)) / logMax).toFloat()
+        (log1p((value - min).coerceAtLeast(0.0)) / logSpan).toFloat()
     } else {
-        (value / max).toFloat()
+        ((value - min) / span).toFloat()
     }.coerceIn(0f, 1f)
 
     fun ticks(count: Int = 6): List<Double> = (count - 1 downTo 0).map { i ->
         val fraction = i.toDouble() / (count - 1)
-        if (nonLinear) expm1(fraction * logMax) else max * fraction
+        min + if (nonLinear) expm1(fraction * logSpan) else span * fraction
     }
 
     fun tickLabel(value: Double): String = when {
@@ -397,6 +410,8 @@ fun StatsBarChart(
     fitWidth: Boolean = false,
     maxXTicks: Int = 0,
     nonLinearY: Boolean = false,
+    startYAtMin: Boolean = false,
+    yTickCount: Int = 6,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -408,13 +423,13 @@ fun StatsBarChart(
         return
     }
 
-    val scale = YScale(values, nonLinearY)
+    val scale = YScale(values, nonLinearY, startYAtMin)
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 9.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val showBarValue = showValuesAlways || values.size <= 5
     val chartHeight = 150.dp
-    val yTicks = scale.ticks()
+    val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
     val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
         ceil(values.size.toFloat() / maxXTicks).toInt()
     } else {
@@ -439,7 +454,7 @@ fun StatsBarChart(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     yTicks.forEach { tick ->
-                        Text(scale.tickLabel(tick), style = MaterialTheme.typography.labelSmall)
+                        Text(scale.tickLabel(tick), fontSize = 8.sp, maxLines = 1)
                     }
                 }
             }
@@ -543,6 +558,9 @@ fun StatsLineChart(
     fitWidth: Boolean = false,
     maxXTicks: Int = 0,
     nonLinearY: Boolean = false,
+    startYAtMin: Boolean = false,
+    yTickCount: Int = 6,
+    showPoints: Boolean = true,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -554,12 +572,12 @@ fun StatsLineChart(
         return
     }
 
-    val scale = YScale(values.map { it.second }, nonLinearY)
+    val scale = YScale(values.map { it.second }, nonLinearY, startYAtMin)
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 8.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val chartHeight = 160.dp
-    val yTicks = scale.ticks()
+    val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
     val xStride = if (maxXTicks > 0 && values.size > maxXTicks) {
         ceil(values.size.toFloat() / maxXTicks).toInt()
     } else {
@@ -640,8 +658,10 @@ fun StatsLineChart(
                         }
                         drawPath(path = path, color = accent, style = Stroke(width = 2.dp.toPx()))
                     }
-                    points.forEach { point ->
-                        drawCircle(color = accent, radius = 3.dp.toPx(), center = point)
+                    if (showPoints) {
+                        points.forEach { point ->
+                            drawCircle(color = accent, radius = 3.dp.toPx(), center = point)
+                        }
                     }
                     values.forEachIndexed { index, (_, value) ->
                         if (index % xStride != 0 && index != values.lastIndex) return@forEachIndexed

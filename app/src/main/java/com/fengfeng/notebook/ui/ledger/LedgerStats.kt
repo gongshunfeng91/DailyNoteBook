@@ -202,6 +202,7 @@ fun LazyListScope.statsItems(
                     fitWidth = true,
                     maxXTicks = 12,
                     nonLinearY = true,
+                    showPoints = false,
                 )
             }
         }

@@ -93,6 +93,7 @@ import com.fengfeng.notebook.ui.common.GroupHeader
 import com.fengfeng.notebook.ui.common.ListRow
 import com.fengfeng.notebook.ui.common.ModuleHeader
 import com.fengfeng.notebook.ui.common.StatsBarChart
+import com.fengfeng.notebook.ui.common.StatsLineChart
 import com.fengfeng.notebook.ui.common.StatsCard
 import com.fengfeng.notebook.ui.common.statsEmpty
 import com.fengfeng.notebook.ui.ledger.CapsuleFab
@@ -636,8 +637,8 @@ private fun LazyListScope.fishingStatsItems(
     item(key = "fish_stats_daily") {
         GroupHeader("每日斤数")
         StatsCard {
-            StatsBarChart(
-                values = daily.map { it.second },
+            StatsLineChart(
+                values = daily,
                 accent = HeaderGreen,
                 label = {
                     SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(daily[it].first))
@@ -646,6 +647,7 @@ private fun LazyListScope.fishingStatsItems(
                 fitWidth = true,
                 maxXTicks = 12,
                 nonLinearY = true,
+                showPoints = false,
             )
         }
     }

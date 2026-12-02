@@ -109,6 +109,7 @@ import com.fengfeng.notebook.ui.common.formatDay
 import com.fengfeng.notebook.ui.common.round2
 import com.fengfeng.notebook.ui.common.startOfDay
 import com.fengfeng.notebook.ui.common.startOfMonth
+import com.fengfeng.notebook.ui.common.startOfYear
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -551,7 +552,9 @@ private fun LazyListScope.exerciseStatsItems(
                     valueText = { "%.1f".format(it) },
                     fitWidth = true,
                     maxXTicks = 12,
-                    nonLinearY = true,
+                    nonLinearY = false,
+                    startYAtMin = true,
+                    yTickCount = 10,
                 )
             }
         }
@@ -588,6 +591,25 @@ private fun LazyListScope.exerciseStatsItems(
                 values = monthly.map { it.second },
                 accent = HeaderGreen,
                 label = { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(monthly[it].first)) },
+                valueText = { "${it.toInt()}分" },
+                fitWidth = true,
+                maxXTicks = 12,
+                nonLinearY = true,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+
+    val yearly = all.groupBy { startOfYear(it.date) }
+        .map { it.key to it.value.sumOf { r -> r.durationMin.toDouble() } }
+        .sortedBy { it.first }
+    item(key = "ex_stats_yearly") {
+        GroupHeader("年度时长")
+        StatsCard {
+            StatsBarChart(
+                values = yearly.map { it.second },
+                accent = HeaderGreen,
+                label = { SimpleDateFormat("yyyy", Locale.getDefault()).format(Date(yearly[it].first)) },
                 valueText = { "${it.toInt()}分" },
                 fitWidth = true,
                 maxXTicks = 12,
