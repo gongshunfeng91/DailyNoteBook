@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.fengfeng.notebook.ui.theme.HeaderGreen
 import java.lang.Math.expm1
 import java.lang.Math.log1p
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** 四个模块共用的「明细/统计」绿色头部 */
@@ -390,12 +391,10 @@ private class YScale(
         min + if (nonLinear) expm1(fraction * logSpan) else span * fraction
     }
 
-    fun tickLabel(value: Double): String = when {
-        value >= 100 -> "%.0f".format(value)
-        value >= 10 -> "%.0f".format(value)
-        value >= 1 -> if (value % 1.0 == 0.0) "%.0f".format(value) else "%.1f".format(value)
-        value > 0 -> "%.1f".format(value)
-        else -> "0"
+    fun tickLabel(value: Double, decimals: Int = 0): String = when {
+        value == 0.0 -> "0"
+        decimals == 0 -> "%.0f".format(value)
+        else -> "%.${decimals}f".format(value)
     }
 }
 
@@ -433,6 +432,13 @@ fun StatsBarChart(
     val showBarValue = showValuesAlways || values.size <= 5
     val chartHeight = 150.dp
     val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
+    // 按相邻刻度的间隔决定小数位，避免体重这类小幅变化被四舍五入成重复的 60、59
+    val yGap = if (yTicks.size > 1) abs(yTicks[0] - yTicks[1]) else 1.0
+    val yDecimals = when {
+        yGap >= 1.0 -> 0
+        yGap >= 0.1 -> 1
+        else -> 2
+    }
     // 刻度均匀落在首尾之间：最后一格和前一格间距与其它格一致
     val tickIndices: Set<Int> = if (maxXTicks > 0 && values.size > maxXTicks) {
         // 至少隔一个数据点画一个刻度，避免相邻两个标签挤在一起
@@ -467,7 +473,7 @@ fun StatsBarChart(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     yTicks.forEach { tick ->
-                        Text(scale.tickLabel(tick), fontSize = 8.sp, maxLines = 1)
+                        Text(scale.tickLabel(tick, yDecimals), fontSize = 8.sp, maxLines = 1)
                     }
                 }
             }
@@ -594,6 +600,13 @@ fun StatsLineChart(
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val chartHeight = 160.dp
     val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))
+    // 按相邻刻度的间隔决定小数位，避免体重这类小幅变化被四舍五入成重复的 60、59
+    val yGap = if (yTicks.size > 1) abs(yTicks[0] - yTicks[1]) else 1.0
+    val yDecimals = when {
+        yGap >= 1.0 -> 0
+        yGap >= 0.1 -> 1
+        else -> 2
+    }
     // 刻度均匀落在首尾之间：最后一格和前一格间距与其它格一致
     val tickIndices: Set<Int> = if (maxXTicks > 0 && values.size > maxXTicks) {
         // 至少隔一个数据点画一个刻度，避免相邻两个标签挤在一起
@@ -626,7 +639,7 @@ fun StatsLineChart(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 yTicks.forEach { tick ->
-                    Text(scale.tickLabel(tick), fontSize = 8.sp, maxLines = 1)
+                    Text(scale.tickLabel(tick, yDecimals), fontSize = 8.sp, maxLines = 1)
                 }
             }
 
