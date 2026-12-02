@@ -358,6 +358,8 @@ fun StatsBarChart(
     valueText: (Double) -> String,
     showValuesAlways: Boolean = false,
     rotateLabels: Boolean = true,
+    showYAxis: Boolean = true,
+    fitWidth: Boolean = false,
 ) {
     if (values.isEmpty()) {
         Text(
@@ -381,21 +383,22 @@ fun StatsBarChart(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        val yAxisWidth = 38.dp
-        val chartWidth = maxOf(
-            (maxWidth - yAxisWidth).coerceAtLeast(120.dp),
-            (values.size * 34).dp,
-        )
+        val yAxisWidth = if (showYAxis) 38.dp else 0.dp
+        val available = (maxWidth - yAxisWidth).coerceAtLeast(120.dp)
+        // fitWidth：固定条数的分类统计不横向滚动，一屏显示全部
+        val chartWidth = if (fitWidth) available else maxOf(available, (values.size * 34).dp)
         Row(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .width(yAxisWidth)
-                    .height(chartHeight),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("${maxValue.toInt()}", style = MaterialTheme.typography.labelSmall)
-                Text("${(maxValue / 2).toInt()}", style = MaterialTheme.typography.labelSmall)
-                Text("0", style = MaterialTheme.typography.labelSmall)
+            if (showYAxis) {
+                Column(
+                    modifier = Modifier
+                        .width(yAxisWidth)
+                        .height(chartHeight),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("${maxValue.toInt()}", style = MaterialTheme.typography.labelSmall)
+                    Text("${(maxValue / 2).toInt()}", style = MaterialTheme.typography.labelSmall)
+                    Text("0", style = MaterialTheme.typography.labelSmall)
+                }
             }
 
             val scrollState = rememberScrollState()
@@ -420,21 +423,23 @@ fun StatsBarChart(
                         .coerceAtMost(28.dp.toPx())
                         .coerceAtLeast(2.dp.toPx())
 
-                    listOf(maxValue, maxValue / 2, 0.0).forEachIndexed { index, tick ->
-                        val y = top + (baseline - top) * index / 2f
+                    if (showYAxis) {
+                        listOf(maxValue, maxValue / 2, 0.0).forEachIndexed { index, _ ->
+                            val y = top + (baseline - top) * index / 2f
+                            drawLine(
+                                color = axisColor,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = 0.5.dp.toPx(),
+                            )
+                        }
                         drawLine(
                             color = axisColor,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 0.5.dp.toPx(),
+                            start = Offset(0f, top),
+                            end = Offset(0f, baseline),
+                            strokeWidth = 1.dp.toPx(),
                         )
                     }
-                    drawLine(
-                        color = axisColor,
-                        start = Offset(0f, top),
-                        end = Offset(0f, baseline),
-                        strokeWidth = 1.dp.toPx(),
-                    )
                     drawLine(
                         color = axisColor,
                         start = Offset(0f, baseline),

@@ -562,7 +562,11 @@ private fun LazyListScope.birthdayStatsItems(
                 accent = HeaderGreen,
                 label = { "${it + 1}月" },
                 valueText = { "${it.toInt()}" },
-                rotateLabels = false,
+                // 固定 12 个月：一屏显示、不显示 Y 轴、柱顶写数量、月份斜排
+                showValuesAlways = true,
+                showYAxis = false,
+                fitWidth = true,
+                rotateLabels = true,
             )
         }
     }
