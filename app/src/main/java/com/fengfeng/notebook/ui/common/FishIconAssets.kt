@@ -20,16 +20,38 @@ fun fishIconRes(
         "鲤鱼" -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
         "青鱼" -> if (selected) R.drawable.ic_fish_01_on else R.drawable.ic_fish_01_off
         "草鱼" -> if (selected) R.drawable.ic_fish_02_on else R.drawable.ic_fish_02_off
-        "鲫鱼" -> if (selected) R.drawable.ic_fish_03_on else R.drawable.ic_fish_03_off
-        "鲢鱼" -> if (selected) R.drawable.ic_fish_04_on else R.drawable.ic_fish_04_off
-        "翘嘴" -> if (selected) R.drawable.ic_fish_05_on else R.drawable.ic_fish_05_off
-        "鲈鱼" -> if (selected) R.drawable.ic_fish_06_on else R.drawable.ic_fish_06_off
-        "鳊鱼" -> if (selected) R.drawable.ic_fish_07_on else R.drawable.ic_fish_07_off
-        "鳙鱼" -> if (selected) R.drawable.ic_fish_08_on else R.drawable.ic_fish_08_off
-        "鳜鱼" -> if (selected) R.drawable.ic_fish_09_on else R.drawable.ic_fish_09_off
-        "黄颡鱼" -> if (selected) R.drawable.ic_fish_10_on else R.drawable.ic_fish_10_off
-        "黑鱼" -> if (selected) R.drawable.ic_fish_11_on else R.drawable.ic_fish_11_off
-        else -> if (selected) R.drawable.ic_menu_fishing_on else R.drawable.ic_menu_fishing_off
+        "土凤" -> if (selected) R.drawable.ic_fish_03_on else R.drawable.ic_fish_03_off
+        "鲫鱼" -> if (selected) R.drawable.ic_fish_04_on else R.drawable.ic_fish_04_off
+        "小鱼" -> if (selected) R.drawable.ic_fish_05_on else R.drawable.ic_fish_05_off
+        "三角峰" -> if (selected) R.drawable.ic_fish_06_on else R.drawable.ic_fish_06_off
+        "大口鲶" -> if (selected) R.drawable.ic_fish_07_on else R.drawable.ic_fish_07_off
+        "钳鱼" -> if (selected) R.drawable.ic_fish_08_on else R.drawable.ic_fish_08_off
+        "船丁鱼" -> if (selected) R.drawable.ic_fish_09_on else R.drawable.ic_fish_09_off
+        "白条" -> if (selected) R.drawable.ic_fish_10_on else R.drawable.ic_fish_10_off
+        "麻杆" -> if (selected) R.drawable.ic_fish_11_on else R.drawable.ic_fish_11_off
+        "太阳鱼" -> if (selected) R.drawable.ic_fish_12_on else R.drawable.ic_fish_12_off
+        "螃蟹" -> if (selected) R.drawable.ic_fish_13_on else R.drawable.ic_fish_13_off
+        "泥鳅" -> if (selected) R.drawable.ic_fish_14_on else R.drawable.ic_fish_14_off
+        "裸斑" -> if (selected) R.drawable.ic_fish_15_on else R.drawable.ic_fish_15_off
+        "鲶鱼" -> if (selected) R.drawable.ic_fish_16_on else R.drawable.ic_fish_16_off
+        "黄辣丁" -> if (selected) R.drawable.ic_fish_17_on else R.drawable.ic_fish_17_off
+        "川丁鱼" -> if (selected) R.drawable.ic_fish_18_on else R.drawable.ic_fish_18_off
+        "茶鲤" -> if (selected) R.drawable.ic_fish_19_on else R.drawable.ic_fish_19_off
+        "串子" -> if (selected) R.drawable.ic_fish_20_on else R.drawable.ic_fish_20_off
+        "鲢鱼" -> if (selected) R.drawable.ic_fish_21_on else R.drawable.ic_fish_21_off
+        "白鲢" -> if (selected) R.drawable.ic_fish_22_on else R.drawable.ic_fish_22_off
+        "金鱼" -> if (selected) R.drawable.ic_fish_23_on else R.drawable.ic_fish_23_off
+        "桃花" -> if (selected) R.drawable.ic_fish_24_on else R.drawable.ic_fish_24_off
+        "翘嘴" -> if (selected) R.drawable.ic_fish_25_on else R.drawable.ic_fish_25_off
+        "鲈鱼" -> if (selected) R.drawable.ic_fish_26_on else R.drawable.ic_fish_26_off
+        "鳊鱼" -> if (selected) R.drawable.ic_fish_27_on else R.drawable.ic_fish_27_off
+        "鳙鱼" -> if (selected) R.drawable.ic_fish_28_on else R.drawable.ic_fish_28_off
+        "鳜鱼" -> if (selected) R.drawable.ic_fish_29_on else R.drawable.ic_fish_29_off
+        "黄颡鱼" -> if (selected) R.drawable.ic_fish_30_on else R.drawable.ic_fish_30_off
+        "黑鱼" -> if (selected) R.drawable.ic_fish_31_on else R.drawable.ic_fish_31_off
+        "其他" -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
+        "空军" -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
+        else -> R.drawable.ic_menu_fishing_on
     }
 }
 
@@ -39,8 +61,30 @@ val FISH_ICON_NAMES: List<String> = listOf(
     "鲤鱼",
     "青鱼",
     "草鱼",
+    "土凤",
     "鲫鱼",
+    "小鱼",
+    "三角峰",
+    "大口鲶",
+    "钳鱼",
+    "船丁鱼",
+    "白条",
+    "麻杆",
+    "太阳鱼",
+    "螃蟹",
+    "泥鳅",
+    "裸斑",
+    "鲶鱼",
+    "黄辣丁",
+    "川丁鱼",
+    "茶鲤",
+    "串子",
     "鲢鱼",
+    "白鲢",
+    "金鱼",
+    "桃花",
+    "其他",
+    "空军",
     "翘嘴",
     "鲈鱼",
     "鳊鱼",
