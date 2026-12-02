@@ -328,7 +328,7 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
         }
     }
 
-    var monthStart by remember { mutableStateOf<Long?>(startOfMonth()) }
+    var monthStart by remember { mutableStateOf<Long?>(null) }
     var customStart by remember { mutableStateOf<Long?>(null) }
     var customEnd by remember { mutableStateOf<Long?>(null) }
     var showMonthPicker by remember { mutableStateOf(false) }
