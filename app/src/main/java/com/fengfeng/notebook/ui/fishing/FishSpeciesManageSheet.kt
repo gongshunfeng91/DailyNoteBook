@@ -138,7 +138,12 @@ fun FishSpeciesManageSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = 8.dp,
+                            bottom = 32.dp,
+                        ),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {

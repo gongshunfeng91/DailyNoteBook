@@ -51,7 +51,8 @@ fun fishIconRes(
         "黑鱼" -> if (selected) R.drawable.ic_fish_31_on else R.drawable.ic_fish_31_off
         "其他" -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
         "空军" -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
-        else -> R.drawable.ic_menu_fishing_on
+        // 没匹配到专用素材时也用鲤鱼，保持整套图标风格一致
+        else -> if (selected) R.drawable.ic_fish_00_on else R.drawable.ic_fish_00_off
     }
 }
 
