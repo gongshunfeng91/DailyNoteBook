@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -172,12 +173,23 @@ private fun WaveformBubble(modifier: Modifier = Modifier) {
                 }
             }
         }
-        Box(
+        // 小尾巴：和编辑页同款的平滑水滴形，尖端带圆角
+        Canvas(
             modifier = Modifier
-                .offset(y = (-6).dp)
-                .size(14.dp)
-                .rotate(45f)
-                .background(WechatGreen, RoundedCornerShape(2.dp)),
-        )
+                .size(width = 34.dp, height = 16.dp)
+                .offset(y = (-8).dp),
+        ) {
+            val w = size.width
+            val h = size.height
+            val tail = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                cubicTo(w * 0.70f, h * 0.10f, w * 0.62f, h * 0.58f, w * 0.55f, h * 0.94f)
+                quadraticBezierTo(w * 0.52f, h, w * 0.47f, h * 0.92f)
+                cubicTo(w * 0.36f, h * 0.55f, w * 0.26f, h * 0.10f, 0f, 0f)
+                close()
+            }
+            drawPath(path = tail, color = WechatGreen)
+        }
     }
 }
