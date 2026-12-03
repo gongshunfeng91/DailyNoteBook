@@ -102,6 +102,7 @@ import com.fengfeng.notebook.ui.common.birthdayLabel
 import com.fengfeng.notebook.ui.common.daysUntilNextBirthday
 import com.fengfeng.notebook.ui.common.datePickerInitialMillis
 import com.fengfeng.notebook.ui.common.formatMonthDay
+import com.fengfeng.notebook.ui.common.fullDateLabel
 import com.fengfeng.notebook.ui.common.localDayFromPicker
 import com.fengfeng.notebook.ui.common.startOfDay
 import com.fengfeng.notebook.ui.common.startOfMonth
@@ -342,8 +343,10 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                                     icon = Icons.Outlined.Cake,
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     subtitle = listOfNotNull(
-                                        "公历 ${birthdayLabel(entry.thisYearSolar)}",
-                                        "农历 ${birthdayLabel(entry.thisYearBirthday)}",
+                                        "出生日期 ${fullDateLabel(entry.birthDate)}",
+                                        entry.thisYearSolar?.let {
+                                            "今年公历生日 ${birthdayLabel(it)}"
+                                        },
                                         entry.age?.let { "$it 岁" },
                                         entry.note.takeIf { it.isNotBlank() },
                                     ).joinToString("  |  "),
@@ -865,7 +868,7 @@ private fun BirthdayEditDialog(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (birthDate > 0) monthDayLabel(birthDate) else "",
+                    text = if (birthDate > 0) fullDateLabel(birthDate) else "请选择",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Icon(
@@ -940,9 +943,12 @@ private fun BirthdayEditDialog(
     }
 
     if (showDatePicker) {
+        val defaultBirthMillis = remember {
+            Calendar.getInstance().apply { add(Calendar.YEAR, -25) }.timeInMillis
+        }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = datePickerInitialMillis(
-                birthDate.takeIf { it > 0 } ?: System.currentTimeMillis()
+                birthDate.takeIf { it > 0 } ?: defaultBirthMillis
             ),
         )
         DatePickerDialog(

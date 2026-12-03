@@ -144,6 +144,9 @@ fun daysUntilNextBirthday(solarThisYear: Long?, today: Long = System.currentTime
 }
 
 /** 生日展示：公历生日显示 MM-dd；农历未换算时显示占位 */
+fun fullDateLabel(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+
 fun birthdayLabel(solarThisYear: Long?): String =
     solarThisYear?.let {
         SimpleDateFormat("MM-dd", Locale.getDefault()).format(Date(it))

@@ -375,7 +375,12 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
         // 本地墓碑（删除时只删了本地）：云端还留着这条，但不再拉回来
         // 本地未同步数据保留，等用户下次主动上传
         if (local != null && local.syncState != SyncState.SYNCED) return false
-        if (!shouldApply(local, remoteUpdated)) return false
+
+        val remoteBirth = fields.dateMillisOrZero(Fields.BIRTH_DATE)
+        // 云端出生日期和本地差一天以上，说明本地存的是旧版本兜底出来的「今天」，以云端为准修复
+        val birthCorrected = local != null && remoteBirth > 0 && local.birthDate > 0 &&
+            kotlin.math.abs(remoteBirth - local.birthDate) > 86_400_000L
+        if (!birthCorrected && !shouldApply(local, remoteUpdated)) return false
 
         dao.upsert(
             BirthdayEntry(
@@ -384,8 +389,7 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
                 name = fields.textOrEmpty(Fields.BIRTHDAY_NAME),
                 calendarType = fields.textOrEmpty(Fields.BIRTHDAY_TYPE)
                     .ifBlank { BirthdayEntry.SOLAR },
-                birthDate = fields.longOrZero(Fields.BIRTH_DATE)
-                    .takeIf { it > 0 } ?: System.currentTimeMillis(),
+                birthDate = remoteBirth.takeIf { it > 0 } ?: local?.birthDate ?: 0L,
                 thisYearBirthday = local?.thisYearBirthday,
                 thisYearSolar = local?.thisYearSolar,
                 updatedFlag = local?.updatedFlag ?: BirthdayEntry.NO,

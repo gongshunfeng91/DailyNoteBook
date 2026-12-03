@@ -7,6 +7,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import kotlinx.serialization.json.longOrNull
 
 /**
@@ -52,4 +55,54 @@ fun Map<String, JsonElement>.attachTokens(key: String): List<String> {
     return arr.mapNotNull { seg ->
         (seg as? JsonObject)?.get("file_token")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
     }
+}
+
+private val DATE_PATTERNS = listOf(
+    "yyyy/MM/dd HH:mm:ss",
+    "yyyy-MM-dd HH:mm:ss",
+    "yyyy/MM/dd",
+    "yyyy-MM-dd",
+    "yyyy.MM.dd",
+    "yyyy年M月d日",
+)
+
+/**
+ * 日期字段 → 毫秒时间戳。
+ *
+ * 飞书日期字段通常返回毫秒数字，但历史/手工填写的数据可能是
+ * `"1966/02/16"` 这类文本（甚至秒级时间戳），统一在这里兼容，
+ * 解析不出来返回 0，避免上游拿「今天」兜底把生日全部写成当前日期。
+ */
+fun Map<String, JsonElement>.dateMillisOrZero(key: String): Long {
+    val element = this[key]
+    val raw = textOrEmpty(key).trim().ifEmpty {
+        // 少数接口把日期包成 {"value": 1234567890000} 或 [{...}]
+        when (element) {
+            is JsonObject -> element["value"]?.jsonPrimitive?.content.orEmpty()
+            is JsonArray -> element.firstOrNull()
+                ?.let { (it as? JsonObject)?.get("value")?.jsonPrimitive?.content }
+                .orEmpty()
+            else -> ""
+        }.trim()
+    }
+    if (raw.isEmpty()) return 0L
+
+    raw.toLongOrNull()?.let { value ->
+        return when {
+            value <= 0L -> 0L
+            value < 100_000_000_000L -> value * 1000L
+            else -> value
+        }
+    }
+
+    val head = raw.take(19)
+    for (pattern in DATE_PATTERNS) {
+        val millis = runCatching {
+            SimpleDateFormat(pattern, Locale.CHINA).apply { isLenient = false }.parse(head)?.time
+        }.getOrNull()
+        if (millis != null && millis > 0) {
+            return Calendar.getInstance().apply { timeInMillis = millis }.timeInMillis
+        }
+    }
+    return 0L
 }
