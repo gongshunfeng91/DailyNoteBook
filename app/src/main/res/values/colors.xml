@@ -6,7 +6,7 @@
     <color name="brand_end">#2A975F</color>
 
     <!-- 自适应图标背景：与 logo 底色一致的浅绿 -->
-    <color name="ic_launcher_background">#EDF3EF</color>
+    <color name="ic_launcher_background">#DDECC8</color>
 
     <!-- 状态栏：与首页顶部「你好」区域一致 -->
     <color name="status_bar">#3EB575</color>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fengfeng.notebook.R
 import com.fengfeng.notebook.ui.theme.HeaderGreen
@@ -43,6 +45,8 @@ fun MicRecordButton(
     ringColor: Color = HeaderGreen,
     /** 外区域自己接管手势时置 false，避免同一按触发两次录音 */
     gestureEnabled: Boolean = true,
+    /** 录音光圈画布尺寸；比图标大时允许光圈溢出图标范围 */
+    ringSize: Dp = 0.dp,
     onClick: (() -> Unit)? = null,
     onPressStart: (() -> Unit)? = null,
     onDrag: ((Float) -> Unit)? = null,
@@ -76,7 +80,16 @@ fun MicRecordButton(
         contentAlignment = Alignment.Center,
     ) {
         if (state == MicButtonState.ACTIVE) {
-            RadarRings(color = ringColor, modifier = Modifier.matchParentSize())
+            if (ringSize > 0.dp) {
+                RadarRings(
+                    color = ringColor,
+                    modifier = Modifier
+                        .requiredSize(ringSize)
+                        .align(Alignment.Center),
+                )
+            } else {
+                RadarRings(color = ringColor, modifier = Modifier.matchParentSize())
+            }
         }
         Icon(
             painter = painterResource(iconRes),
@@ -142,8 +155,8 @@ private fun RadarRings(color: Color, modifier: Modifier = Modifier) {
 
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2f, size.height / 2f)
-        val baseRadius = size.minDimension * 0.34f
-        val spread = size.minDimension * 0.20f
+        val baseRadius = size.minDimension * 0.20f
+        val spread = size.minDimension * 0.22f
         val stroke = Stroke(width = 1.5.dp.toPx())
 
         listOf(progress1, progress2).forEach { p ->

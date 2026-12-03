@@ -649,6 +649,7 @@ fun HomeScreen(
                         },
                         modifier = Modifier.size(23.dp),
                         gestureEnabled = false,
+                        ringSize = 56.dp,
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
