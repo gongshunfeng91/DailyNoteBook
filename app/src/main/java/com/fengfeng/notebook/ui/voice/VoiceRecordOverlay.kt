@@ -8,6 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +63,7 @@ fun VoiceRecordOverlay(dragX: Float) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.56f))
+            .background(Color.Black.copy(alpha = 0.66f))
             .clickable(enabled = true, onClick = {}),
     ) {
         Column(
@@ -83,8 +86,9 @@ fun VoiceRecordOverlay(dragX: Float) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 30.dp, end = 30.dp, bottom = 46.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 47.dp, end = 47.dp, bottom = 82.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
         ) {
             OverlayAction(
                 icon = Icons.Outlined.Close,
@@ -92,9 +96,6 @@ fun VoiceRecordOverlay(dragX: Float) {
                 active = cancelActive,
                 activeColor = ActionRed,
             )
-            Spacer(Modifier.weight(1f))
-            SendOrb(active = !cancelActive && !transcribeActive)
-            Spacer(Modifier.weight(1f))
             OverlayAction(
                 icon = Icons.Outlined.Edit,
                 label = "编辑",
@@ -112,36 +113,28 @@ private fun OverlayAction(
     active: Boolean,
     activeColor: Color,
 ) {
-    val tint = if (active) activeColor else Color.White
+    val accent = if (active) activeColor else MaterialTheme.colorScheme.primary
+    val borderColor = if (active) activeColor else Color.White.copy(alpha = 0.55f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(26.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .border(width = 1.5.dp, color = borderColor, shape = CircleShape)
+                .background(Color.Black.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
         Spacer(Modifier.height(4.dp))
-        Text(text = label, color = tint, fontSize = 13.sp)
-    }
-}
-
-/** 中间的大圆：默认松手就是发送 */
-@Composable
-private fun SendOrb(active: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(80.dp)
-            .background(
-                color = if (active) Color(0xFFF3F0E9) else Color.White.copy(alpha = 0.28f),
-                shape = CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Check,
-            contentDescription = "发送",
-            tint = if (active) ActionGreen else Color.White.copy(alpha = 0.8f),
-            modifier = Modifier.size(36.dp),
+        Text(
+            text = label,
+            color = if (active) activeColor else Color.White,
+            fontSize = 12.sp,
         )
     }
 }

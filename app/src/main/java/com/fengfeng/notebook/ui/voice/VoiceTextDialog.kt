@@ -1,6 +1,8 @@
 package com.fengfeng.notebook.ui.voice
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,15 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,23 +33,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val BubbleBlue = Color(0xFFD8E7FF)
+private val BubbleGray = Color(0xFFF1F3F5)
 private val TextDark = Color(0xFF1B1B1B)
-private val ActionGreen = Color(0xFF07C160)
 
 /**
  * 语音识别后的文字编辑页。
  *
- * 上方是浅蓝气泡，下面左边「取消」、右边「发送」，图标都在文字左侧。
+ * 上方白灰气泡，下方左右两个圆形按钮（取消 / 发送），
+ * 图标颜色与「我的」页面一致（primary）。
  */
 @Composable
 fun VoiceTextDialog(
@@ -73,7 +78,7 @@ fun VoiceTextDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
-                    color = BubbleBlue,
+                    color = BubbleGray,
                     shadowElevation = 6.dp,
                 ) {
                     BasicTextField(
@@ -87,22 +92,33 @@ fun VoiceTextDialog(
                         cursorBrush = SolidColor(Color(0xFF2B6BF3)),
                     )
                 }
-                // 气泡下方的小三角
-                Box(
-                    modifier = Modifier
-                        .rotate(45f)
-                        .size(16.dp)
-                        .background(BubbleBlue, RoundedCornerShape(2.dp)),
-                )
 
-                Spacer(Modifier.height(30.dp))
+                // 气泡下方平滑的小尾巴
+                Canvas(
+                    modifier = Modifier
+                        .size(width = 30.dp, height = 12.dp)
+                        .offset(y = (-8).dp),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val tail = Path().apply {
+                        moveTo(0f, 0f)
+                        lineTo(w, 0f)
+                        cubicTo(w * 0.60f, h * 0.08f, w * 0.56f, h * 0.72f, w * 0.5f, h)
+                        cubicTo(w * 0.44f, h * 0.72f, w * 0.40f, h * 0.08f, 0f, 0f)
+                        close()
+                    }
+                    drawPath(path = tail, color = BubbleGray)
+                }
+
+                Spacer(Modifier.height(26.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 34.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Bottom,
                 ) {
                     DialogAction(
                         icon = Icons.Outlined.Close,
@@ -120,27 +136,43 @@ fun VoiceTextDialog(
     }
 }
 
+/** 和长按浮层同款：圆形边框 + 图标 + 下方文字 */
 @Composable
 private fun DialogAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f)
-    Row(
+    val accent = if (enabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+    }
+    Column(
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(22.dp),
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .border(1.5.dp, accent.copy(alpha = 0.45f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f),
+            fontSize = 12.sp,
         )
-        Spacer(Modifier.width(6.dp))
-        Text(text = label, color = color, fontSize = 17.sp)
     }
 }
