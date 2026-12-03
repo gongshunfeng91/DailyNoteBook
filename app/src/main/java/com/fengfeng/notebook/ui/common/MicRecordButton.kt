@@ -41,6 +41,8 @@ fun MicRecordButton(
     state: MicButtonState,
     modifier: Modifier = Modifier,
     ringColor: Color = HeaderGreen,
+    /** 外区域自己接管手势时置 false，避免同一按触发两次录音 */
+    gestureEnabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     onPressStart: (() -> Unit)? = null,
     onDrag: ((Float) -> Unit)? = null,
@@ -54,25 +56,18 @@ fun MicRecordButton(
 
     Box(
         modifier = modifier
-            .pointerInput(onPressStart, onDrag, onRelease) {
-                if (state == MicButtonState.DISABLED ||
-                    (onPressStart == null && onDrag == null && onRelease == null)
-                ) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    onPressStart?.invoke()
-                    var dragX = 0f
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change != null) {
-                            dragX = change.position.x - down.position.x
-                            onDrag?.invoke(dragX)
-                        }
-                    } while (event.changes.any { it.pressed })
-                    onRelease?.invoke(resolveReleaseAction(dragX, 80f))
+            .then(
+                if (gestureEnabled) {
+                    Modifier.voicePressGesture(
+                        enabled = state != MicButtonState.DISABLED,
+                        onPressStart = onPressStart,
+                        onDrag = onDrag,
+                        onRelease = onRelease,
+                    )
+                } else {
+                    Modifier
                 }
-            }
+            )
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClick = onClick)
@@ -89,6 +84,35 @@ fun MicRecordButton(
             modifier = Modifier.matchParentSize(),
             tint = Color.Unspecified,
         )
+    }
+}
+
+/**
+ * 按住说话的触摸手势。
+ *
+ * 抽成 Modifier 是为了让「图标 + 提示文字」整块区域都能触发录音，
+ * 用户按在空白处也有反应，不必精确点到话筒。
+ */
+fun Modifier.voicePressGesture(
+    enabled: Boolean = true,
+    onPressStart: (() -> Unit)? = null,
+    onDrag: ((Float) -> Unit)? = null,
+    onRelease: ((ReleaseAction) -> Unit)? = null,
+): Modifier = this.pointerInput(enabled, onPressStart, onDrag, onRelease) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        onPressStart?.invoke()
+        var dragX = 0f
+        do {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id }
+            if (change != null) {
+                dragX = change.position.x - down.position.x
+                onDrag?.invoke(dragX)
+            }
+        } while (event.changes.any { it.pressed })
+        onRelease?.invoke(resolveReleaseAction(dragX, 80f))
     }
 }
 

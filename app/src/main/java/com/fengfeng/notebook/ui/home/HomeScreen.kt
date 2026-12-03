@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -90,6 +92,7 @@ import com.fengfeng.notebook.ui.common.RowDivider
 import com.fengfeng.notebook.ui.common.StatCard
 import com.fengfeng.notebook.ui.common.MicButtonState
 import com.fengfeng.notebook.ui.common.MicRecordButton
+import com.fengfeng.notebook.ui.common.voicePressGesture
 import com.fengfeng.notebook.ui.theme.HeaderGreen
 import com.fengfeng.notebook.ui.voice.ReleaseAction
 import com.fengfeng.notebook.ui.voice.VoiceRecordOverlay
@@ -576,57 +579,69 @@ fun HomeScreen(
             val aiReady = aiConfig.asrApiKey.isNotBlank() &&
                 aiConfig.llmApiKey.isNotBlank() &&
                 aiConfig.modelId.isNotBlank()
-            Column(
+            val noticeAiRequired = {
+                viewModel.showAiNotice(
+                    "语音录入需要先配置语音识别和大模型。请到「我的 → AI配置」填写 " +
+                        "ASR API Key、大模型 API Key 和模型 ID，保存后再回到首页使用。"
+                )
+            }
+            // 整块区域都能按住说话：话筒 + 提示文字 + 四周空白
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                MicRecordButton(
-                    state = when {
-                        recording -> MicButtonState.ACTIVE
-                        aiReady -> MicButtonState.IDLE
-                        else -> MicButtonState.DISABLED
-                    },
-                    modifier = Modifier.size(60.dp),
-                    onClick = if (aiReady) {
-                        null
-                    } else {
-                        {
-                            viewModel.showAiNotice(
-                                "语音录入需要先配置语音识别和大模型。请到「我的 → AI配置」填写 " +
-                                    "ASR API Key、大模型 API Key 和模型 ID，保存后再回到首页使用。"
+                    .padding(bottom = 6.dp)
+                    .size(width = 220.dp, height = 92.dp)
+                    .then(
+                        if (aiReady) {
+                            Modifier.voicePressGesture(
+                                enabled = true,
+                                onPressStart = {
+                                    if (!PermissionHelper.hasRecordAudio(context)) {
+                                        viewModel.reportVoiceError(
+                                            "需要录音权限才能使用语音录入，请在系统设置中开启"
+                                        )
+                                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    } else {
+                                        recording = true
+                                        dragX = 0f
+                                        recorder.start()
+                                    }
+                                },
+                                onDrag = { dragX = it },
+                                onRelease = { action ->
+                                    recording = false
+                                    val file = recorder.stop()
+                                    if (file != null && action != ReleaseAction.CANCEL) {
+                                        viewModel.handleVoice(file, action)
+                                    } else {
+                                        file?.delete()
+                                    }
+                                    dragX = 0f
+                                },
                             )
-                        }
-                    },
-                    onPressStart = {
-                        if (!PermissionHelper.hasRecordAudio(context)) {
-                            viewModel.reportVoiceError("需要录音权限才能使用语音录入，请在系统设置中开启")
-                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         } else {
-                            recording = true
-                            dragX = 0f
-                            recorder.start()
+                            Modifier.clickable { noticeAiRequired() }
                         }
-                    },
-                    onDrag = { dragX = it },
-                    onRelease = { action ->
-                        recording = false
-                        val file = recorder.stop()
-                        if (file != null && action != ReleaseAction.CANCEL) {
-                            viewModel.handleVoice(file, action)
-                        } else {
-                            file?.delete()
-                        }
-                        dragX = 0f
-                    },
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "可长按 语音录入",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF9CA3AF),
-                )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    MicRecordButton(
+                        state = when {
+                            recording -> MicButtonState.ACTIVE
+                            aiReady -> MicButtonState.IDLE
+                            else -> MicButtonState.DISABLED
+                        },
+                        modifier = Modifier.size(40.dp),
+                        gestureEnabled = false,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "可长按 语音录入",
+                        fontSize = 8.sp,
+                        color = Color(0xFF9CA3AF),
+                    )
+                }
             }
 
             BusyOverlay(
