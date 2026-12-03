@@ -7,23 +7,25 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,15 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -48,6 +44,8 @@ import kotlin.math.sin
 
 private val DragThreshold = 80f
 private val WechatGreen = Color(0xFF95EC69)
+private val ActionRed = Color(0xFFE5484D)
+private val ActionGreen = Color(0xFF07C160)
 
 @Composable
 fun VoiceRecordOverlay(dragX: Float) {
@@ -62,28 +60,88 @@ fun VoiceRecordOverlay(dragX: Float) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.52f))
+            .background(Color.Black.copy(alpha = 0.56f))
             .clickable(enabled = true, onClick = {}),
     ) {
-        WaveformBubble(modifier = Modifier.align(Alignment.Center))
-
-        Text(
-            text = actionText,
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
+        Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .offset(y = 44.dp),
-        )
+                .offset(y = (-72).dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            WaveformBubble()
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = actionText,
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
 
-        ActionCard(
-            cancelActive = cancelActive,
-            transcribeActive = transcribeActive,
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 76.dp),
+                .padding(start = 30.dp, end = 30.dp, bottom = 46.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OverlayAction(
+                icon = Icons.Outlined.Close,
+                label = "取消",
+                active = cancelActive,
+                activeColor = ActionRed,
+            )
+            Spacer(Modifier.weight(1f))
+            SendOrb(active = !cancelActive && !transcribeActive)
+            Spacer(Modifier.weight(1f))
+            OverlayAction(
+                icon = Icons.Outlined.Edit,
+                label = "编辑",
+                active = transcribeActive,
+                activeColor = ActionGreen,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverlayAction(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    activeColor: Color,
+) {
+    val tint = if (active) activeColor else Color.White
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(26.dp),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(text = label, color = tint, fontSize = 13.sp)
+    }
+}
+
+/** 中间的大圆：默认松手就是发送 */
+@Composable
+private fun SendOrb(active: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .background(
+                color = if (active) Color(0xFFF3F0E9) else Color.White.copy(alpha = 0.28f),
+                shape = CircleShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Check,
+            contentDescription = "发送",
+            tint = if (active) ActionGreen else Color.White.copy(alpha = 0.8f),
+            modifier = Modifier.size(36.dp),
         )
     }
 }
@@ -128,94 +186,5 @@ private fun WaveformBubble(modifier: Modifier = Modifier) {
                 .rotate(45f)
                 .background(WechatGreen, RoundedCornerShape(2.dp)),
         )
-    }
-}
-
-@Composable
-private fun ActionCard(
-    cancelActive: Boolean,
-    transcribeActive: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 10.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "按住说话中",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionOption(
-                    modifier = Modifier.weight(1f),
-                    label = "取消",
-                    leadArrow = "←",
-                    active = cancelActive,
-                    activeColor = Color(0xFFE5484D),
-                )
-                ActionOption(
-                    modifier = Modifier.weight(1f),
-                    label = "编辑后发送",
-                    trailArrow = "→",
-                    active = transcribeActive,
-                    activeColor = Color(0xFF07C160),
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "左右滑动选择操作，松手生效",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActionOption(
-    label: String,
-    active: Boolean,
-    activeColor: Color,
-    modifier: Modifier = Modifier,
-    leadArrow: String = "",
-    trailArrow: String = "",
-) {
-    val dark = MaterialTheme.colorScheme.onSurface
-    Surface(
-        modifier = modifier.height(46.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = if (active) activeColor else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (active) null else BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant,
-        ),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadArrow.isNotEmpty()) {
-                Text(leadArrow, fontSize = 14.sp, color = if (active) Color.White else dark)
-                Spacer(Modifier.size(6.dp))
-            }
-            Text(
-                text = label,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (active) Color.White else dark,
-            )
-            if (trailArrow.isNotEmpty()) {
-                Spacer(Modifier.size(6.dp))
-                Text(trailArrow, fontSize = 14.sp, color = if (active) Color.White else dark)
-            }
-        }
     }
 }
