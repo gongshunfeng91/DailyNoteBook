@@ -20,7 +20,7 @@
 支持的模块：记账、运动、人情、钓鱼、生日。
 
 字段规则：
-- 记账：direction 只能是 支出 / 收入 / 不计入收支；category 必须从系统分类中选择，不存在时使用“其他”；amount 为数字；detail/payment 可选。
+- 记账：direction 只能是 支出 / 收入 / 不计入收支；category 必须从系统分类中选择，不存在时使用“其他”；amount 为数字；detail 为消费明细项，尽量补充一下；payment 可选。
 - 运动：type 必须从系统运动类型中选择，不存在时使用“其他”；durationMin 为整数分钟；weightKg/distanceKm/calories 可选。
 - 人情：direction 只能是 送出 / 收到；person 必填；amount 为数字；occasion/gift 可选。
 - 钓鱼：species 必须从系统鱼种中选择，不存在时使用“其他”；weightJin/tailCount 可选；place/weather 可选。
@@ -42,7 +42,7 @@
 - 分类不存在时使用“其他”，不要自造分类。
 - 只输出新增，不要修改或删除。
 - 如果无法判断模块，返回空数组 []。
-- 输出必须是 JSON 数组，例如 [{"module":"记账","direction":"支出","category":"餐饮","amount":38.5}]。
+- 输出必须是 JSON 数组，例如 [{"module":"记账","direction":"支出","category":"餐饮","detail":"吃火锅","amount":38.5}]。
 ```
 
 ## 占位符说明
