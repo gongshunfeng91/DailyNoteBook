@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -34,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -585,12 +589,12 @@ fun HomeScreen(
                         "ASR API Key、大模型 API Key 和模型 ID，保存后再回到首页使用。"
                 )
             }
-            // 整块区域都能按住说话：话筒 + 提示文字 + 四周空白
-            Box(
+            // 整个胶囊按钮都能按住说话，话筒只是左侧的图标
+            Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp)
-                    .size(width = 220.dp, height = 92.dp)
+                    .padding(bottom = 10.dp)
+                    .size(width = 236.dp, height = 54.dp)
                     .then(
                         if (aiReady) {
                             Modifier.voicePressGesture(
@@ -623,23 +627,33 @@ fun HomeScreen(
                             Modifier.clickable { noticeAiRequired() }
                         }
                     ),
-                contentAlignment = Alignment.Center,
+                shape = RoundedCornerShape(27.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 10.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     MicRecordButton(
                         state = when {
                             recording -> MicButtonState.ACTIVE
                             aiReady -> MicButtonState.IDLE
                             else -> MicButtonState.DISABLED
                         },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(34.dp),
                         gestureEnabled = false,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = "可长按 语音录入",
-                        fontSize = 8.sp,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
                         color = Color(0xFF9CA3AF),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
