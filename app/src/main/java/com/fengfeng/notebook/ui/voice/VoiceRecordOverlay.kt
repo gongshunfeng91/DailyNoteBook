@@ -7,6 +7,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -42,20 +48,6 @@ import kotlin.math.sin
 
 private val DragThreshold = 80f
 private val WechatGreen = Color(0xFF95EC69)
-private val SlideGray = Color(0xFFB8B8B8)
-private val SlideActive = Color(0xFF6FCF62)
-
-private object OvalShape : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline = Outline.Generic(
-        Path().apply {
-            addOval(Rect(0f, 0f, size.width, size.height))
-        },
-    )
-}
 
 @Composable
 fun VoiceRecordOverlay(dragX: Float) {
@@ -85,14 +77,13 @@ fun VoiceRecordOverlay(dragX: Float) {
                 .offset(y = 44.dp),
         )
 
-        SlideZones(
+        ActionCard(
             cancelActive = cancelActive,
             transcribeActive = transcribeActive,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(96.dp)
-                .offset(y = (-64).dp),
+                .padding(horizontal = 20.dp, vertical = 76.dp),
         )
     }
 }
@@ -141,45 +132,89 @@ private fun WaveformBubble(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SlideZones(
+private fun ActionCard(
     cancelActive: Boolean,
     transcribeActive: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val leftColor = (if (cancelActive) SlideActive else SlideGray).copy(alpha = 0.6f)
-    val rightColor = (if (transcribeActive) SlideActive else SlideGray).copy(alpha = 0.6f)
-
-    Column(modifier = modifier) {
-        Row(modifier = Modifier.fillMaxWidth().height(96.dp)) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(96.dp)
-                    .rotate(-8f)
-                    .background(leftColor, OvalShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "取消",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium,
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 10.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "按住说话中",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionOption(
+                    modifier = Modifier.weight(1f),
+                    label = "取消",
+                    leadArrow = "←",
+                    active = cancelActive,
+                    activeColor = Color(0xFFE5484D),
+                )
+                ActionOption(
+                    modifier = Modifier.weight(1f),
+                    label = "编辑后发送",
+                    trailArrow = "→",
+                    active = transcribeActive,
+                    activeColor = Color(0xFF07C160),
                 )
             }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(96.dp)
-                    .rotate(8f)
-                    .background(rightColor, OvalShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "编辑",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium,
-                )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "左右滑动选择操作，松手生效",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionOption(
+    label: String,
+    active: Boolean,
+    activeColor: Color,
+    modifier: Modifier = Modifier,
+    leadArrow: String = "",
+    trailArrow: String = "",
+) {
+    val dark = MaterialTheme.colorScheme.onSurface
+    Surface(
+        modifier = modifier.height(46.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) activeColor else MaterialTheme.colorScheme.surfaceVariant,
+        border = if (active) null else BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leadArrow.isNotEmpty()) {
+                Text(leadArrow, fontSize = 14.sp, color = if (active) Color.White else dark)
+                Spacer(Modifier.size(6.dp))
+            }
+            Text(
+                text = label,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (active) Color.White else dark,
+            )
+            if (trailArrow.isNotEmpty()) {
+                Spacer(Modifier.size(6.dp))
+                Text(trailArrow, fontSize = 14.sp, color = if (active) Color.White else dark)
             }
         }
     }
