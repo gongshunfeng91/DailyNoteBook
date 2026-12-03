@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -594,7 +595,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 10.dp)
-                    .size(width = 236.dp, height = 54.dp)
+                    // 长度取屏宽的黄金比例，高度保持不变
+                    .size(width = LocalConfiguration.current.screenWidthDp.dp * 0.618f, height = 54.dp)
                     .then(
                         if (aiReady) {
                             Modifier.voicePressGesture(
@@ -635,7 +637,8 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 10.dp, end = 16.dp),
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MicRecordButton(
@@ -644,16 +647,14 @@ fun HomeScreen(
                             aiReady -> MicButtonState.IDLE
                             else -> MicButtonState.DISABLED
                         },
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(23.dp),
                         gestureEnabled = false,
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "可长按 语音录入",
-                        modifier = Modifier.weight(1f),
                         fontSize = 12.sp,
                         color = Color(0xFF9CA3AF),
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
