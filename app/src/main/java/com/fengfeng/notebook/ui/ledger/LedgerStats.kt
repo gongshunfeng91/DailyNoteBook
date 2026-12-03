@@ -614,6 +614,7 @@ private fun RankingRow(
                     text = dateTimeLabel(entry.date),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
         }

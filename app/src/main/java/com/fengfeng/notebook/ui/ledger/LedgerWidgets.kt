@@ -195,7 +195,7 @@ fun timeOfDay(millis: Long): String =
 
 /** `11月8日 07:49:05`：取自业务 date 字段，不依赖创建时间 */
 fun dateTimeLabel(millis: Long): String =
-    SimpleDateFormat("M\u6708d\u65e5 HH:mm:ss", Locale.getDefault()).format(Date(millis))
+    SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.getDefault()).format(Date(millis))
 
 /** 下个月 1 号 0 点 */
 fun nextMonthStart(millis: Long): Long = Calendar.getInstance().apply {
