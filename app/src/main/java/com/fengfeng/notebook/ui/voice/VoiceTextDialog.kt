@@ -1,5 +1,6 @@
 package com.fengfeng.notebook.ui.voice
 
+import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,20 +14,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,11 +42,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 
 private val BubbleGray = Color(0xFFF1F3F5)
 private val TextDark = Color(0xFF1B1B1B)
@@ -50,7 +57,7 @@ private val TextDark = Color(0xFF1B1B1B)
  * 语音识别后的文字编辑页。
  *
  * 上方白灰气泡，下方左右两个圆形按钮（取消 / 发送），
- * 图标颜色与「我的」页面一致（primary）。
+ * 图标与「我的」页面保持一致：取消用 Close，发送用 Send。
  */
 @Composable
 fun VoiceTextDialog(
@@ -59,21 +66,31 @@ fun VoiceTextDialog(
     onSend: (String) -> Unit,
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
+
+    // 键盘弹出时让内容上移，取消/发送才点得到
+    val view = LocalView.current
+    LaunchedEffect(Unit) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.58f))
+                .imePadding()
                 .clickable(enabled = true, onClick = {}),
             contentAlignment = Alignment.Center,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Surface(
@@ -93,30 +110,31 @@ fun VoiceTextDialog(
                     )
                 }
 
-                // 气泡下方平滑的小尾巴
+                // 气泡下方的小尾巴：加宽加高，尖端带圆角
                 Canvas(
                     modifier = Modifier
-                        .size(width = 30.dp, height = 12.dp)
-                        .offset(y = (-8).dp),
+                        .size(width = 42.dp, height = 20.dp)
+                        .offset(y = (-10).dp),
                 ) {
                     val w = size.width
                     val h = size.height
                     val tail = Path().apply {
                         moveTo(0f, 0f)
                         lineTo(w, 0f)
-                        cubicTo(w * 0.60f, h * 0.08f, w * 0.56f, h * 0.72f, w * 0.5f, h)
-                        cubicTo(w * 0.44f, h * 0.72f, w * 0.40f, h * 0.08f, 0f, 0f)
+                        cubicTo(w * 0.70f, h * 0.10f, w * 0.62f, h * 0.58f, w * 0.55f, h * 0.94f)
+                        quadraticBezierTo(w * 0.52f, h, w * 0.47f, h * 0.92f)
+                        cubicTo(w * 0.36f, h * 0.55f, w * 0.26f, h * 0.10f, 0f, 0f)
                         close()
                     }
                     drawPath(path = tail, color = BubbleGray)
                 }
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(22.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 34.dp),
+                        .padding(horizontal = 30.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom,
                 ) {
@@ -126,7 +144,7 @@ fun VoiceTextDialog(
                         enabled = true,
                     ) { onDismiss() }
                     DialogAction(
-                        icon = Icons.Outlined.Check,
+                        icon = Icons.Outlined.Send,
                         label = "发送",
                         enabled = text.isNotBlank(),
                     ) { onSend(text) }
@@ -157,22 +175,22 @@ private fun DialogAction(
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
-                .border(1.5.dp, accent.copy(alpha = 0.45f), CircleShape),
+                .size(70.dp)
+                .border(1.5.dp, accent.copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
         Spacer(Modifier.height(4.dp))
         Text(
             text = label,
             color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f),
-            fontSize = 12.sp,
+            fontSize = 13.sp,
         )
     }
 }

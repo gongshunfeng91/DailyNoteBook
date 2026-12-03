@@ -86,7 +86,7 @@ fun VoiceRecordOverlay(dragX: Float) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 47.dp, end = 47.dp, bottom = 82.dp),
+                .padding(start = 40.dp, end = 40.dp, bottom = 84.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -114,11 +114,11 @@ private fun OverlayAction(
     activeColor: Color,
 ) {
     val accent = if (active) activeColor else MaterialTheme.colorScheme.primary
-    val borderColor = if (active) activeColor else Color.White.copy(alpha = 0.55f)
+    val borderColor = if (active) activeColor else Color.White.copy(alpha = 0.32f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(70.dp)
                 .border(width = 1.5.dp, color = borderColor, shape = CircleShape)
                 .background(Color.Black.copy(alpha = 0.18f), CircleShape),
             contentAlignment = Alignment.Center,
@@ -127,14 +127,14 @@ private fun OverlayAction(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
         Spacer(Modifier.height(4.dp))
         Text(
             text = label,
             color = if (active) activeColor else Color.White,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
         )
     }
 }
