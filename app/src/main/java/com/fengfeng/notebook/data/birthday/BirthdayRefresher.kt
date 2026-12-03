@@ -81,19 +81,38 @@ class BirthdayRefresher @Inject constructor(
         return changed
     }
 
-    /** 一键更新所有农历类型生日：逐条强制重算，返回成功/失败数量 */
-    suspend fun refreshLunarBirthdays(): Pair<Int, Int> {
-        val lunarEntries = dao.all().filter { it.isLunar && it.birthDate > 0 }
-        var success = 0
-        var failed = 0
+    /** 一键更新结果：成功数、失败名单 */
+    data class LunarRefreshResult(
+        val success: Int,
+        val failedNames: List<String>,
+        val total: Int,
+    ) {
+        val failed: Int get() = failedNames.size
+    }
 
-        lunarEntries.forEach { entry ->
+    /**
+     * 一键更新农历生日。
+     * @param onlyFailed 只重试上次换算失败的记录
+     */
+    suspend fun refreshLunarBirthdays(onlyFailed: Boolean = false): LunarRefreshResult {
+        val targets = dao.all()
+            .filter { it.isLunar && it.birthDate > 0 }
+            .filter { !onlyFailed || it.updatedFlag != BirthdayEntry.YES }
+
+        var success = 0
+        val failedNames = mutableListOf<String>()
+
+        targets.forEach { entry ->
             val updated = refresh(entry, force = true)
             if (updated != entry) save(entry, updated)
-            if (updated.updatedFlag == BirthdayEntry.YES) success++ else failed++
+            if (updated.updatedFlag == BirthdayEntry.YES) {
+                success++
+            } else {
+                failedNames += entry.name.ifBlank { "未命名" }
+            }
         }
 
-        return success to failed
+        return LunarRefreshResult(success, failedNames, targets.size)
     }
 
     /** 用户点「重新换算」 */

@@ -69,6 +69,7 @@ import com.fengfeng.notebook.data.ai.VoiceDraft
 import com.fengfeng.notebook.data.ai.toEntity
 import com.fengfeng.notebook.data.db.BirthdayDao
 import com.fengfeng.notebook.data.db.BirthdayEntry
+import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.data.birthday.BirthdayRefresher
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
@@ -124,6 +125,7 @@ class BirthdayViewModel @Inject constructor(
     private val dao: BirthdayDao,
     private val refresher: BirthdayRefresher,
     private val syncer: SyncEngine,
+    private val notifications: NotificationService,
 ) : ViewModel() {
 
     val items = dao.observeAll()
@@ -154,16 +156,37 @@ class BirthdayViewModel @Inject constructor(
 
     suspend fun preview(entry: BirthdayEntry): BirthdayEntry = refresher.refresh(entry, force = true)
 
-    fun updateLunarBirthdays() {
+    /** @param onlyFailed 只重试上次换算失败的记录 */
+    fun updateLunarBirthdays(onlyFailed: Boolean = false) {
         if (_updating.value) return
         viewModelScope.launch {
             _updating.value = true
-            _message.value = "正在更新农历生日…"
-            val (success, failed) = refresher.refreshLunarBirthdays()
+            _message.value = if (onlyFailed) "正在重试失败的农历生日…" else "正在更新农历生日…"
+            val result = refresher.refreshLunarBirthdays(onlyFailed)
             _message.value = when {
-                success + failed == 0 -> "没有农历生日需要更新"
-                failed == 0 -> "已更新 $success 个农历生日"
-                else -> "更新完成：$success 个成功，$failed 个失败"
+                result.total == 0 -> if (onlyFailed) {
+                    "没有需要重试的失败记录"
+                } else {
+                    "没有农历生日需要更新"
+                }
+                result.failed == 0 -> "已更新 ${result.success} 个农历生日"
+                else -> "更新完成：${result.success} 个成功，${result.failed} 个失败"
+            }
+            if (result.failed > 0) {
+                val names = result.failedNames.take(8).joinToString("、")
+                val more = if (result.failedNames.size > 8) {
+                    " 等 ${result.failedNames.size} 条"
+                } else {
+                    ""
+                }
+                runCatching {
+                    notifications.record(
+                        title = "农历生日换算失败",
+                        message = "本次有 ${result.failed} 条换算失败：$names$more。" +
+                            "可在生日页点「一键更新 → 更新失败记录」重试。",
+                        isError = true,
+                    )
+                }
             }
             _updating.value = false
         }
@@ -222,6 +245,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
     }
     var formKey by remember { mutableStateOf(0) }
     var tab by remember { mutableIntStateOf(0) }
+    var showUpdateMenu by remember { mutableStateOf(false) }
     var monthStart by remember { mutableStateOf<Long?>(null) }
     var customStart by remember { mutableStateOf<Long?>(null) }
     var customEnd by remember { mutableStateOf<Long?>(null) }
@@ -371,7 +395,35 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                         MaterialTheme.colorScheme.primary
                     },
                     icon = Icons.Outlined.Refresh,
-                    onClick = { viewModel.updateLunarBirthdays() },
+                    onClick = { showUpdateMenu = true },
+                )
+            }
+
+            if (showUpdateMenu) {
+                AlertDialog(
+                    onDismissRequest = { showUpdateMenu = false },
+                    title = { Text("更新农历生日") },
+                    text = {
+                        Text(
+                            "全量更新：重新换算所有农历生日的公历日期。\n" +
+                                "更新失败记录：只重试上一次换算失败的条目。"
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showUpdateMenu = false
+                            viewModel.updateLunarBirthdays(onlyFailed = false)
+                        }) { Text("全量更新") }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                showUpdateMenu = false
+                                viewModel.updateLunarBirthdays(onlyFailed = true)
+                            }) { Text("更新失败记录") }
+                            TextButton(onClick = { showUpdateMenu = false }) { Text("取消") }
+                        }
+                    },
                 )
             }
 
