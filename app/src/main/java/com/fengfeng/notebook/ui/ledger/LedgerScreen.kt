@@ -320,16 +320,18 @@ fun LedgerScreen(
             // 按日期分组：组头 13 号灰字，组内白色圆角卡片 + 分隔线
             val grouped = groupByDayDesc(visibleItems) { it.date }
             grouped.forEach { (date, dayItems) ->
+                item(key = "h$date") {
+                    GroupHeader(dayWithWeek(date)) {
+                        DayTotals(
+                            out = dayItems.filter { it.direction == "支出" }.sumOf { it.amount },
+                            income = dayItems.filter { it.direction == "收入" }.sumOf { it.amount },
+                        )
+                    }
+                }
                 item(key = "g$date") {
                     GroupCard(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     ) {
-                        DayHeader(
-                            date = date,
-                            out = dayItems.filter { it.direction == "支出" }.sumOf { it.amount },
-                            income = dayItems.filter { it.direction == "收入" }.sumOf { it.amount },
-                        )
-                        RowDivider(startPadding = 0)
                         dayItems.forEachIndexed { index, entry ->
                             val (amountColor, sign) = when (entry.direction) {
                                 "收入" -> AmountIncome to "+"

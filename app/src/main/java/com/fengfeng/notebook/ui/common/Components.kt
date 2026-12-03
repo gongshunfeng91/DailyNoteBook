@@ -43,13 +43,27 @@ private val PagePadding = 16.dp
 
 /** 分组标题：13 号灰字，上留白 24、下留白 8 */
 @Composable
-fun GroupHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = PagePadding + 4.dp, top = 24.dp, bottom = 8.dp),
-    )
+fun GroupHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = PagePadding + 4.dp, end = PagePadding, top = 24.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (trailing != null) {
+            Spacer(Modifier.weight(1f))
+            trailing()
+        }
+    }
 }
 
 /** 分组容器：白底、圆角 12、无阴影、无边框 */

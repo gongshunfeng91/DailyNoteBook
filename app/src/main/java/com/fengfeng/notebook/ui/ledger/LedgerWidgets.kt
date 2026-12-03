@@ -379,50 +379,39 @@ fun LedgerHeader(
 
 /** 每日卡片头：日期 + 星期 + 出/入小计 */
 @Composable
-fun DayHeader(date: Long, out: Double, income: Double, isFirst: Boolean = false) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = if (isFirst) 12.dp else 14.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = dayWithWeek(date),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.weight(1f))
-        OutlinedTag("出")
+fun DayTotals(out: Double, income: Double) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        DirectionBadge("出")
         Spacer(Modifier.width(4.dp))
         Text(
             text = money(out),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium,
             color = AmountExpense,
         )
-        Spacer(Modifier.width(10.dp))
-        OutlinedTag("入")
+        Spacer(Modifier.width(8.dp))
+        DirectionBadge("入")
         Spacer(Modifier.width(4.dp))
         Text(
             text = money(income),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium,
             color = AmountIncome,
         )
     }
 }
 
-/** 带细边框的小标签（出/入） */
+/** 「出 / 入」小徽标：与生日列表的「公历 / 农历」同一套样式 */
 @Composable
-private fun OutlinedTag(text: String) {
+private fun DirectionBadge(text: String) {
     Surface(
+        shape = RoundedCornerShape(3.dp),
         color = Color.Transparent,
-        border = BorderStroke(0.5.dp, LineColor),
-        shape = RoundedCornerShape(4.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 3.dp),
         )
     }
 }
