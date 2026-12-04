@@ -444,7 +444,9 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
                                                 text = entry.weightJin
                                                     ?.let { "%.2f".format(it) + " 斤" }
                                                     ?: "—",
-                                                style = MaterialTheme.typography.bodyMedium,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFeatureSettings = "tnum",
+                                                ),
                                             )
                                         },
                                     )
@@ -723,7 +725,9 @@ private fun LazyListScope.fishingStatsItems(
                         trailing = {
                             Text(
                                 text = "%.2f斤".format(record.weightJin ?: 0.0),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
                                 color = HeaderGreen,
                             )
                         },
@@ -916,7 +920,9 @@ private fun FishingSpeciesRankingDialog(
                                     trailing = {
                                         Text(
                                             text = "%.2f斤".format(record.weightJin ?: 0.0),
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFeatureSettings = "tnum",
+                                            ),
                                             color = HeaderGreen,
                                         )
                                     },

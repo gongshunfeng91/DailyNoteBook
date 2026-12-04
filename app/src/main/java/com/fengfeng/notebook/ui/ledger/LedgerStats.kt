@@ -607,7 +607,9 @@ private fun RankingRow(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = (if (entry.direction == "支出") "-" else "") + money(entry.amount),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
                     color = accent,
                 )
                 Text(

@@ -102,6 +102,7 @@ import com.fengfeng.notebook.sync.SyncReport
 import com.fengfeng.notebook.sync.SyncScheduler
 import com.fengfeng.notebook.sync.TableCheckResult
 import com.fengfeng.notebook.sync.TableChecker
+import com.fengfeng.notebook.ui.common.pressFeedback
 import com.fengfeng.notebook.ui.common.StretchySwitch
 import com.fengfeng.notebook.ui.common.AiConfigFields
 import com.fengfeng.notebook.ui.common.BusyOverlay
@@ -947,11 +948,17 @@ private fun ProfileMain(
 
 @Composable
 private fun SettingsEntry(title: String, icon: ImageVector, onClick: () -> Unit) {
+    val interaction = remember {
+        androidx.compose.foundation.interaction.MutableInteractionSource()
+    }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressFeedback(interaction),
     ) {
         Row(
             modifier = Modifier

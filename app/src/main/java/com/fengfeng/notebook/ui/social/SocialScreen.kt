@@ -339,7 +339,9 @@ fun SocialScreen(
                                         trailing = {
                                             Text(
                                                 text = (if (outgoing) "-" else "+") + money(gift.amount),
-                                                style = MaterialTheme.typography.bodyMedium,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFeatureSettings = "tnum",
+                                                ),
                                                 color = if (outgoing) AmountExpense else AmountIncome,
                                             )
                                         },
@@ -804,7 +806,9 @@ private fun SocialPersonRankingDialog(
                                         Text(
                                             text = (if (direction == "送出") "-" else "+") +
                                                 money(gift.amount),
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFeatureSettings = "tnum",
+                                            ),
                                             color = accent,
                                         )
                                     },

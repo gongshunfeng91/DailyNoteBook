@@ -1008,6 +1008,15 @@ fun CapsuleFab(
     ) {
         Row(
             modifier = Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.4f),
+                            androidx.compose.ui.graphics.Color.Transparent,
+                        )
+                    ),
+                    CircleShape,
+                )
                 .heightIn(min = 44.dp)
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,

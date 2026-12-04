@@ -74,6 +74,7 @@ import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.data.birthday.BirthdayRefresher
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.EmptyHint
@@ -354,7 +355,9 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                 } else {
                     item(key = "list") {
                         GroupCard(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .revealOnFirstComposition(),
                         ) {
                             visibleSorted.forEachIndexed { index, entry ->
                                 BirthdayListRow(
