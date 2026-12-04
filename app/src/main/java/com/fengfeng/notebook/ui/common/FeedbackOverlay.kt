@@ -225,7 +225,11 @@ fun AppFeedback(
     onDismiss: () -> Unit,
 ) {
     val isError = message?.let {
-        it.contains("失败") || it.contains("错误") || it.contains("需要") || it.contains("超时")
+        val success = it.startsWith("已") || it.contains("成功")
+        !success && (
+            it.contains("失败") || it.contains("错误") ||
+                it.contains("需要") || it.contains("超时") || it.contains("无法")
+            )
     } == true
     if (isError) {
         AppMessage(message = message, onDismiss = onDismiss, isError = true)

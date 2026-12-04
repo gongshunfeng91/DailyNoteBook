@@ -353,7 +353,10 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun setMailAutoBackup(enabled: Boolean) {
-        viewModelScope.launch { config.setMailAutoBackup(enabled) }
+        viewModelScope.launch {
+            config.setMailAutoBackup(enabled)
+            _message.value = if (enabled) "已开启自动备份" else "已关闭自动备份"
+        }
     }
 
     fun saveAiConfig(value: AiConfig) {
@@ -402,11 +405,17 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun setNotifyOnSuccess(enabled: Boolean) {
-        viewModelScope.launch { config.setNotifyOnSuccess(enabled) }
+        viewModelScope.launch {
+            config.setNotifyOnSuccess(enabled)
+            _message.value = if (enabled) "已开启发送通知" else "已关闭发送通知"
+        }
     }
 
     fun setNotifyOnError(enabled: Boolean) {
-        viewModelScope.launch { config.setNotifyOnError(enabled) }
+        viewModelScope.launch {
+            config.setNotifyOnError(enabled)
+            _message.value = if (enabled) "已开启发送错误信息" else "已关闭发送错误信息"
+        }
     }
 
     fun setAutoSync(enabled: Boolean) {
