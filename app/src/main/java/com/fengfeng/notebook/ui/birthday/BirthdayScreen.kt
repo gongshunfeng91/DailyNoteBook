@@ -74,6 +74,7 @@ import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.data.birthday.BirthdayRefresher
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.EmptyHint
 import com.fengfeng.notebook.ui.common.EmptyState
@@ -419,26 +420,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                 )
             }
 
-            message?.let { text ->
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.background,
-                        shadowElevation = 3.dp,
-                    ) {
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                        )
-                    }
-                }
-            }
+            AppFeedback(message = message, onDismiss = viewModel::clearMessage)
         }
     }
 

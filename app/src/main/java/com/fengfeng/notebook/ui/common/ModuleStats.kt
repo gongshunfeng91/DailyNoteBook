@@ -440,7 +440,7 @@ fun StatsBarChart(
         growth.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
     }
     val measurer = rememberTextMeasurer()
-    val valueStyle = TextStyle(fontSize = 9.sp, color = accent)
+    val valueStyle = TextStyle(fontSize = 9.sp, color = accent, fontFeatureSettings = "tnum")
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val showBarValue = showValuesAlways || values.size <= 5
     val chartHeight = 150.dp
@@ -615,7 +615,7 @@ fun StatsLineChart(
         growth.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
     }
     val measurer = rememberTextMeasurer()
-    val valueStyle = TextStyle(fontSize = 8.sp, color = accent)
+    val valueStyle = TextStyle(fontSize = 8.sp, color = accent, fontFeatureSettings = "tnum")
     val axisColor = MaterialTheme.colorScheme.outlineVariant
     val chartHeight = 160.dp
     val yTicks = scale.ticks(yTickCount.coerceIn(2, 12))

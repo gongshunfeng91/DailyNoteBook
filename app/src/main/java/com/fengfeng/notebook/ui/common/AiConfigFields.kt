@@ -227,7 +227,7 @@ fun AiConfigFields(
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("开启思考", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = thinking, onCheckedChange = { thinking = it })
+                    StretchySwitch(checked = thinking, onCheckedChange = { thinking = it })
                 }
             } else {
                 SummaryRow("平台", LlmPlatform.entries.firstOrNull { it.name == config.llmPlatform }?.label ?: config.llmPlatform)
@@ -348,7 +348,7 @@ fun AiConfigForm(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
+            StretchySwitch(
                 checked = config.thinkingEnabled,
                 onCheckedChange = { onChange(config.copy(thinkingEnabled = it)) },
             )

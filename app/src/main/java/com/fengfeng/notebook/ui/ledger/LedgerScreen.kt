@@ -57,6 +57,7 @@ import com.fengfeng.notebook.data.db.OptionKind
 import com.fengfeng.notebook.data.db.OptionRepository
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.BigNumber
@@ -226,15 +227,6 @@ fun LedgerScreen(
         }
     }
     var formKey by remember { mutableStateOf(0) }
-    val snackbar = remember { SnackbarHostState() }
-
-    LaunchedEffect(message) {
-        message?.let {
-            snackbar.showSnackbar(it)
-            viewModel.clearMessage()
-        }
-    }
-
     val filterContext = LocalContext.current
     val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
     val savedFilter = remember { filterPrefs.date(FilterPrefs.LEDGER) }
@@ -295,7 +287,6 @@ fun LedgerScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(
             modifier = Modifier
@@ -400,6 +391,8 @@ fun LedgerScreen(
             }
                 }
             }
+
+            AppFeedback(message = message, onDismiss = viewModel::clearMessage)
 
             CapsuleFab(
                 text = "记一笔账",
