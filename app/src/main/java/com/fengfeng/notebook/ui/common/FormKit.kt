@@ -354,7 +354,15 @@ fun FormDeleteConfirmDialog(
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (syncedToCloud) {
+                                Modifier.clickable { deleteRemote = !deleteRemote }
+                            } else {
+                                Modifier
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(

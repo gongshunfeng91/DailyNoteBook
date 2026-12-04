@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +74,7 @@ import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.data.birthday.BirthdayRefresher
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.EmptyHint
 import com.fengfeng.notebook.ui.common.EmptyState
 import com.fengfeng.notebook.ui.common.FormDateRow
@@ -247,11 +249,27 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
     var formKey by remember { mutableStateOf(0) }
     var tab by remember { mutableIntStateOf(0) }
     var showUpdateMenu by remember { mutableStateOf(false) }
-    var monthStart by remember { mutableStateOf<Long?>(null) }
-    var customStart by remember { mutableStateOf<Long?>(null) }
-    var customEnd by remember { mutableStateOf<Long?>(null) }
+    val filterContext = LocalContext.current
+    val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
+    val savedFilter = remember { filterPrefs.date(FilterPrefs.BIRTHDAY) }
+    var monthStart by remember { mutableStateOf<Long?>(savedFilter?.first) }
+    var customStart by remember { mutableStateOf(savedFilter?.second) }
+    var customEnd by remember { mutableStateOf(savedFilter?.third) }
     var showMonthPicker by remember { mutableStateOf(false) }
-    var typeFilter by remember { mutableStateOf<String?>(null) }
+
+
+    var typeFilter by remember { mutableStateOf(filterPrefs.type(FilterPrefs.BIRTHDAY)) }
+    fun applyDateFilter(month: Long?, start: Long?, end: Long?) {
+        monthStart = month
+        customStart = start
+        customEnd = end
+        filterPrefs.saveDate(FilterPrefs.BIRTHDAY, month, start, end)
+    }
+
+    fun applyTypeFilter(value: String?) {
+        typeFilter = value
+        filterPrefs.saveType(FilterPrefs.BIRTHDAY, value)
+    }
     var showTypePicker by remember { mutableStateOf(false) }
     var upcomingExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(message) {
@@ -476,21 +494,15 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
             customEnd = customEnd,
             onDismiss = { showMonthPicker = false },
             onPick = {
-                monthStart = it
-                customStart = null
-                customEnd = null
+                applyDateFilter(it, null, null)
                 showMonthPicker = false
             },
             onPickRange = { start, end ->
-                monthStart = null
-                customStart = start
-                customEnd = end
+                applyDateFilter(null, start, end)
                 showMonthPicker = false
             },
             onPickAll = {
-                monthStart = null
-                customStart = null
-                customEnd = null
+                applyDateFilter(null, null, null)
                 showMonthPicker = false
             },
             showYear = false,
@@ -504,7 +516,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
             selected = typeFilter,
             onDismiss = { showTypePicker = false },
             onPick = {
-                typeFilter = it
+                applyTypeFilter(it)
                 showTypePicker = false
             },
         )

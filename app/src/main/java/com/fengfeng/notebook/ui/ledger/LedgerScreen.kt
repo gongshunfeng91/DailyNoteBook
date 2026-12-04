@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +57,7 @@ import com.fengfeng.notebook.data.db.OptionKind
 import com.fengfeng.notebook.data.db.OptionRepository
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.BigNumber
 import com.fengfeng.notebook.ui.common.categoryIcon
 import com.fengfeng.notebook.ui.common.EmptyState
@@ -228,11 +230,22 @@ fun LedgerScreen(
         }
     }
 
-    var monthStart by remember { mutableStateOf<Long?>(startOfMonth()) }
-    var customStart by remember { mutableStateOf<Long?>(null) }
-    var customEnd by remember { mutableStateOf<Long?>(null) }
+    val filterContext = LocalContext.current
+    val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
+    val savedFilter = remember { filterPrefs.date(FilterPrefs.LEDGER) }
+    var monthStart by remember { mutableStateOf<Long?>(savedFilter?.first ?: startOfMonth()) }
+    var customStart by remember { mutableStateOf(savedFilter?.second) }
+    var customEnd by remember { mutableStateOf(savedFilter?.third) }
     var categoryFilter by remember { mutableStateOf<String?>(null) }
     var showMonthPicker by remember { mutableStateOf(false) }
+
+    fun applyDateFilter(month: Long?, start: Long?, end: Long?) {
+        monthStart = month
+        customStart = start
+        customEnd = end
+        filterPrefs.saveDate(FilterPrefs.LEDGER, month, start, end)
+    }
+
     var showCategoryPicker by remember { mutableStateOf(false) }
 
     val monthItems = items.filter {
@@ -422,21 +435,15 @@ fun LedgerScreen(
             customEnd = customEnd,
             onDismiss = { showMonthPicker = false },
             onPick = {
-                monthStart = it
-                customStart = null
-                customEnd = null
+                applyDateFilter(it, null, null)
                 showMonthPicker = false
             },
             onPickRange = { start, end ->
-                monthStart = null
-                customStart = start
-                customEnd = end
+                applyDateFilter(null, start, end)
                 showMonthPicker = false
             },
             onPickAll = {
-                monthStart = null
-                customStart = null
-                customEnd = null
+                applyDateFilter(null, null, null)
                 showMonthPicker = false
             },
         )

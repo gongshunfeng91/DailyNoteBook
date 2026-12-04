@@ -86,6 +86,7 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.media.MediaUploader
 import com.fengfeng.notebook.network.FeishuClient
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.groupByDayDesc
 import com.fengfeng.notebook.ui.common.EmptyState
 import com.fengfeng.notebook.ui.common.GroupCard
@@ -328,11 +329,27 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
         }
     }
 
-    var monthStart by remember { mutableStateOf<Long?>(null) }
-    var customStart by remember { mutableStateOf<Long?>(null) }
-    var customEnd by remember { mutableStateOf<Long?>(null) }
+    val filterContext = LocalContext.current
+    val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
+    val savedFilter = remember { filterPrefs.date(FilterPrefs.FISHING) }
+    var monthStart by remember { mutableStateOf<Long?>(savedFilter?.first) }
+    var customStart by remember { mutableStateOf(savedFilter?.second) }
+    var customEnd by remember { mutableStateOf(savedFilter?.third) }
     var showMonthPicker by remember { mutableStateOf(false) }
-    var typeFilter by remember { mutableStateOf<String?>(null) }
+
+
+    var typeFilter by remember { mutableStateOf(filterPrefs.type(FilterPrefs.FISHING)) }
+    fun applyDateFilter(month: Long?, start: Long?, end: Long?) {
+        monthStart = month
+        customStart = start
+        customEnd = end
+        filterPrefs.saveDate(FilterPrefs.FISHING, month, start, end)
+    }
+
+    fun applyTypeFilter(value: String?) {
+        typeFilter = value
+        filterPrefs.saveType(FilterPrefs.FISHING, value)
+    }
     var showTypePicker by remember { mutableStateOf(false) }
     var speciesExpanded by remember { mutableStateOf(false) }
     var rankingSpecies by remember { mutableStateOf<String?>(null) }
@@ -516,21 +533,15 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
             customEnd = customEnd,
             onDismiss = { showMonthPicker = false },
             onPick = {
-                monthStart = it
-                customStart = null
-                customEnd = null
+                applyDateFilter(it, null, null)
                 showMonthPicker = false
             },
             onPickRange = { start, end ->
-                monthStart = null
-                customStart = start
-                customEnd = end
+                applyDateFilter(null, start, end)
                 showMonthPicker = false
             },
             onPickAll = {
-                monthStart = null
-                customStart = null
-                customEnd = null
+                applyDateFilter(null, null, null)
                 showMonthPicker = false
             },
         )
@@ -543,7 +554,7 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
             selected = typeFilter,
             onDismiss = { showTypePicker = false },
             onPick = {
-                typeFilter = it
+                applyTypeFilter(it)
                 showTypePicker = false
             },
         )
