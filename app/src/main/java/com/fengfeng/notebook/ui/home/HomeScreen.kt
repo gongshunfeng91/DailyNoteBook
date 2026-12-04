@@ -107,7 +107,6 @@ import com.fengfeng.notebook.ui.theme.HeaderGreen
 import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import com.fengfeng.notebook.ui.voice.ReleaseAction
 import com.fengfeng.notebook.ui.voice.VoiceRecordOverlay
-import com.fengfeng.notebook.ui.voice.VoiceTextDialog
 import com.fengfeng.notebook.ui.voice.WavRecorder
 import com.fengfeng.notebook.ui.common.birthdayLabel
 import com.fengfeng.notebook.ui.common.daysUntilNextBirthday
