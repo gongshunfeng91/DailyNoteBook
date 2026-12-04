@@ -1067,7 +1067,7 @@ private fun BirthdayListRow(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = entry.age?.let { "距离 ${it + 1} 岁" } ?: "—",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = if (days in 0..7) {
                         MaterialTheme.colorScheme.primary
                     } else {

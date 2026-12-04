@@ -161,6 +161,21 @@ fun FengfengBottomBar(
                     .fillMaxSize()
                     .padding(horizontal = 6.dp),
             ) {
+                // 顶部高光：一点点玻璃质感，成本只有一层渐变
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(22.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f),
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                )
+                            ),
+                            androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                        ),
+                )
                 val density = LocalDensity.current
                 val barWidth = maxWidth
                 // 正常情况下 6 个 Tab 全部铺满；屏幕太窄时才退化成横向滑动

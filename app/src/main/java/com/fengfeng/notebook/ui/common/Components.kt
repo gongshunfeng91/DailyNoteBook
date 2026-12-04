@@ -451,7 +451,7 @@ fun BigNumber(value: String, label: String, color: Color = MaterialTheme.colorSc
     Column {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
             color = color,
             fontWeight = FontWeight.SemiBold,
         )

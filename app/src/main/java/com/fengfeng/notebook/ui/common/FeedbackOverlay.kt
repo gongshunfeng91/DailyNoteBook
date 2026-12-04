@@ -113,6 +113,7 @@ fun AppToast(
     message: String?,
     onDismiss: () -> Unit,
     durationMs: Long = 2_000L,
+    showCheck: Boolean = false,
 ) {
     LaunchedEffect(message) {
         if (message != null) {
@@ -132,13 +133,23 @@ fun AppToast(
             color = MaterialTheme.colorScheme.inverseSurface,
             shadowElevation = 4.dp,
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                textAlign = TextAlign.Center,
+            Row(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showCheck) {
+                    AnimatedCheck(
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                )
+            }
         }
     }
 }
@@ -219,7 +230,7 @@ fun AppFeedback(
     if (isError) {
         AppMessage(message = message, onDismiss = onDismiss, isError = true)
     } else {
-        AppToast(message = message, onDismiss = onDismiss)
+        AppToast(message = message, onDismiss = onDismiss, showCheck = true)
     }
 }
 

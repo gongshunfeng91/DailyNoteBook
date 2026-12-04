@@ -387,7 +387,9 @@ fun LedgerScreen(
                                 trailing = {
                                     Text(
                                         text = sign + money(entry.amount),
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFeatureSettings = "tnum",
+                                        ),
                                         color = amountColor,
                                     )
                                 },

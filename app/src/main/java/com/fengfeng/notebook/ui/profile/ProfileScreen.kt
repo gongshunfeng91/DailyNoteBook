@@ -102,6 +102,7 @@ import com.fengfeng.notebook.sync.SyncReport
 import com.fengfeng.notebook.sync.SyncScheduler
 import com.fengfeng.notebook.sync.TableCheckResult
 import com.fengfeng.notebook.sync.TableChecker
+import com.fengfeng.notebook.ui.common.StretchySwitch
 import com.fengfeng.notebook.ui.common.AiConfigFields
 import com.fengfeng.notebook.ui.common.BusyOverlay
 import com.fengfeng.notebook.ui.common.AppFeedback
@@ -1511,7 +1512,7 @@ private fun SwitchRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        StretchySwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

@@ -667,6 +667,15 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f),
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                )
+                            ),
+                            androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
+                        )
                         .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
