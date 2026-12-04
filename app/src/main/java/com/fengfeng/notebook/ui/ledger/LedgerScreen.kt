@@ -233,7 +233,10 @@ fun LedgerScreen(
     val filterContext = LocalContext.current
     val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
     val savedFilter = remember { filterPrefs.date(FilterPrefs.LEDGER) }
-    var monthStart by remember { mutableStateOf<Long?>(savedFilter?.first ?: startOfMonth()) }
+    var monthStart by remember {
+        // 存过缓存就按缓存来（含「全部」）；没存过才用默认值
+        mutableStateOf<Long?>(if (savedFilter != null) savedFilter.first else startOfMonth())
+    }
     var customStart by remember { mutableStateOf(savedFilter?.second) }
     var customEnd by remember { mutableStateOf(savedFilter?.third) }
     var categoryFilter by remember { mutableStateOf<String?>(null) }

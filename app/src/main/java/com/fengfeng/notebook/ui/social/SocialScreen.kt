@@ -205,7 +205,9 @@ fun SocialScreen(
     val filterContext = LocalContext.current
     val filterPrefs = remember(filterContext) { FilterPrefs(filterContext) }
     val savedFilter = remember { filterPrefs.date(FilterPrefs.SOCIAL) }
-    var monthStart by remember { mutableStateOf<Long?>(savedFilter?.first) }
+    var monthStart by remember {
+        mutableStateOf<Long?>(savedFilter?.first)
+    }
     var customStart by remember { mutableStateOf(savedFilter?.second) }
     var customEnd by remember { mutableStateOf(savedFilter?.third) }
     var showMonthPicker by remember { mutableStateOf(false) }
