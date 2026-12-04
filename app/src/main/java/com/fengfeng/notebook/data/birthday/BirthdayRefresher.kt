@@ -91,13 +91,13 @@ class BirthdayRefresher @Inject constructor(
     }
 
     /**
-     * 一键更新农历生日。
-     * @param onlyFailed 只重试上次换算失败的记录
+     * 一键更新生日。
+     * @param onlyFailed true = 只处理「是否已更新 = 否」的记录；false = 全量，不管是否已更新
      */
-    suspend fun refreshLunarBirthdays(onlyFailed: Boolean = false): LunarRefreshResult {
+    suspend fun refreshBirthdays(onlyFailed: Boolean = false): LunarRefreshResult {
         val targets = dao.all()
-            .filter { it.isLunar && it.birthDate != 0L }
-            .filter { !onlyFailed || it.updatedFlag == BirthdayEntry.NO }
+            .filter { it.birthDate != 0L }
+            .filter { !onlyFailed || it.updatedFlag != BirthdayEntry.YES }
 
         var success = 0
         val failedNames = mutableListOf<String>()

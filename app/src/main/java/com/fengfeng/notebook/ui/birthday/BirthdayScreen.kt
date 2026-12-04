@@ -162,15 +162,15 @@ class BirthdayViewModel @Inject constructor(
         if (_updating.value) return
         viewModelScope.launch {
             _updating.value = true
-            _message.value = if (onlyFailed) "正在更新待换算的农历生日…" else "正在更新农历生日…"
-            val result = refresher.refreshLunarBirthdays(onlyFailed)
+            _message.value = if (onlyFailed) "正在更新未完成的生日…" else "正在更新全部生日…"
+            val result = refresher.refreshBirthdays(onlyFailed)
             _message.value = when {
                 result.total == 0 -> if (onlyFailed) {
                     "没有「是否已更新 = 否」的记录"
                 } else {
-                    "没有农历生日需要更新"
+                    "没有生日需要更新"
                 }
-                result.failed == 0 -> "已更新 ${result.success} 个农历生日"
+                result.failed == 0 -> "已更新 ${result.success} 个生日"
                 else -> "更新完成：${result.success} 个成功，${result.failed} 个失败"
             }
             if (result.failed > 0) {
@@ -378,7 +378,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                     title = { Text("更新农历生日") },
                     text = {
                         Text(
-                            "全量更新：重新换算所有农历生日。\n" +
+                            "全量更新：重新计算所有生日（不管「是否已更新」是是还是否）。\n" +
                                 "部分更新：只处理「是否已更新」为「否」的记录。"
                         )
                     },
