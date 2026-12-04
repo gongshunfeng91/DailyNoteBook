@@ -50,8 +50,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
-private val BubbleGray = Color(0xFFF1F3F5)
-private val TextDark = Color(0xFF1B1B1B)
 
 /**
  * 语音识别后的文字编辑页。
@@ -66,6 +64,8 @@ fun VoiceTextDialog(
     onSend: (String) -> Unit,
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
+    val bubbleColor = MaterialTheme.colorScheme.surfaceVariant
+    val bubbleText = MaterialTheme.colorScheme.onSurface
 
     // 键盘弹出时让内容上移，取消/发送才点得到
     val view = LocalView.current
@@ -95,8 +95,12 @@ fun VoiceTextDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
-                    color = BubbleGray,
+                    color = bubbleColor,
                     shadowElevation = 6.dp,
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 ) {
                     BasicTextField(
                         value = text,
@@ -105,8 +109,8 @@ fun VoiceTextDialog(
                             .fillMaxWidth()
                             .heightIn(min = 128.dp, max = 260.dp)
                             .padding(20.dp),
-                        textStyle = TextStyle(color = TextDark, fontSize = 18.sp),
-                        cursorBrush = SolidColor(Color(0xFF2B6BF3)),
+                        textStyle = TextStyle(color = bubbleText, fontSize = 18.sp),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     )
                 }
 
@@ -126,7 +130,7 @@ fun VoiceTextDialog(
                         cubicTo(w * 0.36f, h * 0.55f, w * 0.26f, h * 0.10f, 0f, 0f)
                         close()
                     }
-                    drawPath(path = tail, color = BubbleGray)
+                    drawPath(path = tail, color = bubbleColor)
                 }
 
                 Spacer(Modifier.height(22.dp))
