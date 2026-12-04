@@ -17,6 +17,7 @@ class FilterPrefs(context: Context) {
     private fun startKey(module: String) = "$module.customStart"
     private fun endKey(module: String) = "$module.customEnd"
     private fun typeKey(module: String) = "$module.type"
+    private fun categoryKey(module: String) = "$module.category"
 
     /**
      * 读取日期筛选。
@@ -50,6 +51,18 @@ class FilterPrefs(context: Context) {
         sp.edit().putString(typeKey(module), value.orEmpty()).apply()
     }
 
+    /** 记账的分类筛选 */
+    fun category(module: String): String? =
+        if (sp.contains(categoryKey(module))) {
+            sp.getString(categoryKey(module), "")?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+
+    fun saveCategory(module: String, value: String?) {
+        sp.edit().putString(categoryKey(module), value.orEmpty()).apply()
+    }
+
     /** 手动清空某个模块的全部筛选条件 */
     fun reset(module: String) {
         sp.edit()
@@ -57,6 +70,7 @@ class FilterPrefs(context: Context) {
             .remove(startKey(module))
             .remove(endKey(module))
             .remove(typeKey(module))
+            .remove(categoryKey(module))
             .apply()
     }
 

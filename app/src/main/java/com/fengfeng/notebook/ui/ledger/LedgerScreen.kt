@@ -239,8 +239,15 @@ fun LedgerScreen(
     }
     var customStart by remember { mutableStateOf(savedFilter?.second) }
     var customEnd by remember { mutableStateOf(savedFilter?.third) }
-    var categoryFilter by remember { mutableStateOf<String?>(null) }
+    var categoryFilter by remember {
+        mutableStateOf(filterPrefs.category(FilterPrefs.LEDGER))
+    }
     var showMonthPicker by remember { mutableStateOf(false) }
+
+    fun applyCategoryFilter(value: String?) {
+        categoryFilter = value
+        filterPrefs.saveCategory(FilterPrefs.LEDGER, value)
+    }
 
     fun applyDateFilter(month: Long?, start: Long?, end: Long?) {
         monthStart = month
@@ -457,7 +464,7 @@ fun LedgerScreen(
             categories = categories,
             selected = categoryFilter,
             onDismiss = { showCategoryPicker = false },
-            onPick = { categoryFilter = it },
+            onPick = { applyCategoryFilter(it) },
         )
     }
 
