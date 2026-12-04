@@ -561,10 +561,12 @@ private fun ProfileActionButton(
     modifier: Modifier = Modifier.fillMaxWidth(),
     enabled: Boolean = true,
 ) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        interactionSource = interaction,
+        modifier = modifier.pressFeedback(interaction, pressedScale = 0.98f),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,

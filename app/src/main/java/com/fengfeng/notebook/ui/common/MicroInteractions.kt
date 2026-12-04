@@ -83,7 +83,7 @@ fun StretchySwitch(
     val trackWidth = 52.dp
     val trackHeight = 32.dp
     val thumbSize = 26.dp
-    val stretchSize = 34.dp
+    val stretchSize = 38.dp
     val padding = 3.dp
 
     val thumbWidth by animateDpAsState(
@@ -106,11 +106,15 @@ fun StretchySwitch(
             .size(trackWidth, trackHeight)
             .clip(CircleShape)
             .background(
-                if (checked && enabled) {
-                    androidx.compose.material3.MaterialTheme.colorScheme.primary
-                } else {
-                    androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
-                }
+                androidx.compose.animation.animateColorAsState(
+                    targetValue = if (checked && enabled) {
+                        androidx.compose.material3.MaterialTheme.colorScheme.primary
+                    } else {
+                        androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    animationSpec = androidx.compose.animation.core.tween(180),
+                    label = "switch_track",
+                ).value
             )
             .toggleable(
                 value = checked,
