@@ -21,8 +21,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +33,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -69,13 +71,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-private data class Tab(
-    val route: String,
-    val label: String,
-    val offIcon: Int,
-    val onIcon: Int,
-)
 
 private val TABS = listOf(
     Tab("home", "首页", R.drawable.ic_menu_home_off, R.drawable.ic_menu_home_on),
@@ -149,8 +144,30 @@ private fun MainTabs(
     defaultStatusBarColor: Int,
 ) {
     val nav = rememberNavController()
+    var barHidden by remember { mutableStateOf(false) }
+
+    // 上滑隐藏、下滑恢复：只观察纵向滚动增量的方向，累计 48px 才触发，避免抖动
+    val barScrollConnection = remember {
+        var accumulated = 0f
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val dy = available.y
+                if (dy == 0f) return Offset.Zero
+                accumulated = if (accumulated * dy < 0f) dy else accumulated + dy
+                if (accumulated < -48f) {
+                    barHidden = true
+                    accumulated = 0f
+                } else if (accumulated > 48f) {
+                    barHidden = false
+                    accumulated = 0f
+                }
+                return Offset.Zero
+            }
+        }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    LaunchedEffect(currentRoute) { barHidden = false }
 
     LaunchedEffect(currentRoute) {
         if (currentRoute != "ledger") onStatusBarColor(defaultStatusBarColor)
@@ -163,40 +180,27 @@ private fun MainTabs(
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             if (currentRoute != "profile" && currentRoute != "notifications") {
-                NavigationBar {
-                    TABS.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                Log.d("MainNav", "tab=${tab.route} current=$currentRoute")
-                                if (currentRoute != tab.route) {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(
-                                        if (currentRoute == tab.route) tab.onIcon else tab.offIcon,
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = Color.Unspecified,
-                                )
-                            },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
+                FengfengBottomBar(
+                    tabs = TABS,
+                    selectedRoute = currentRoute,
+                    hidden = barHidden,
+                    onSelect = { tab ->
+                        if (currentRoute != tab.route) {
+                            nav.navigate(tab.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
+                )
             }
         },
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(barScrollConnection)
                 .padding(innerPadding),
         ) {
             NavHost(navController = nav, startDestination = "home") {

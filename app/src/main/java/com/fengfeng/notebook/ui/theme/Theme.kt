@@ -1,7 +1,9 @@
 package com.fengfeng.notebook.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -65,21 +67,25 @@ private val LightColors = lightColorScheme(
     error = StatusFailed,
 )
 
+/**
+ * 深色不做纯黑：背景 #121316，卡片比背景亮约 2%，弹层再亮一档，
+ * 层级靠明度差 + 细描边，而不是大黑影。
+ */
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF6B9BF5),
-    onPrimary = Color(0xFF0B1B3A),
-    primaryContainer = Color(0xFF1D4ED8),
-    onPrimaryContainer = Color(0xFFE8EFFE),
-    secondary = Color(0xFFE5E7EB),
-    onSecondary = Color(0xFF0B1B3A),
-    background = Color(0xFF0F1115),
-    onBackground = Color(0xFFF3F4F6),
-    surface = Color(0xFF181B21),
-    onSurface = Color(0xFFF3F4F6),
-    surfaceVariant = Color(0xFF22262E),
-    onSurfaceVariant = Color(0xFF9CA3AF),
-    outline = Color(0xFF2E3338),
-    outlineVariant = Color(0xFF2E3338),
+    primary = Color(0xFF5BD08A),
+    onPrimary = Color(0xFF06240F),
+    primaryContainer = Color(0xFF123A21),
+    onPrimaryContainer = Color(0xFFD7F5E3),
+    secondary = Color(0xFFC9CED6),
+    onSecondary = Color(0xFF14161A),
+    background = Color(0xFF121316),
+    onBackground = Color(0xFFE7E9EC),
+    surface = Color(0xFF191C20),
+    onSurface = Color(0xFFE7E9EC),
+    surfaceVariant = Color(0xFF23272D),
+    onSurfaceVariant = Color(0xFF9AA1AA),
+    outline = Color(0xFF3A4048),
+    outlineVariant = Color(0xFF2B3037),
     error = Color(0xFFF87171),
 )
 
@@ -97,6 +103,28 @@ private val AppTypography = Typography(
     labelSmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
 )
 
+/**
+ * 深色模式字重整体降一档：亮色背景上的白字更「重」，
+ * 深色背景若沿用原字重会显得糊、发胖。
+ */
+private val AppTypographyDark = AppTypography.copy(
+    headlineSmall = AppTypography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+    titleLarge = AppTypography.titleLarge.copy(fontWeight = FontWeight.Medium),
+    titleMedium = AppTypography.titleMedium.copy(fontWeight = FontWeight.Normal),
+    titleSmall = AppTypography.titleSmall.copy(fontWeight = FontWeight.Normal),
+    labelLarge = AppTypography.labelLarge.copy(fontWeight = FontWeight.Normal),
+    labelMedium = AppTypography.labelMedium.copy(fontWeight = FontWeight.Normal),
+)
+
+/** 统一圆角档位，卡片 12 / 弹层 20 / 胶囊走全圆 */
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(Radius.xs),
+    small = RoundedCornerShape(Radius.sm),
+    medium = RoundedCornerShape(Radius.md),
+    large = RoundedCornerShape(Radius.lg),
+    extraLarge = RoundedCornerShape(Radius.xl),
+)
+
 @Composable
 fun FengfengTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -104,7 +132,8 @@ fun FengfengTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = AppTypography,
+        typography = if (darkTheme) AppTypographyDark else AppTypography,
+        shapes = AppShapes,
         content = content,
     )
 }
