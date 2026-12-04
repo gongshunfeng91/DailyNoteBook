@@ -119,7 +119,6 @@ fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
                     ActionChip(
                         icon = Icons.Outlined.Close,
                         label = "取消",
-                        trailing = "←",
                         active = cancelActive,
                         activeColor = ActionRed,
                         modifier = Modifier.weight(1f),
@@ -127,7 +126,6 @@ fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
                     ActionChip(
                         icon = Icons.Outlined.Edit,
                         label = "编辑",
-                        trailing = "→",
                         active = transcribeActive,
                         activeColor = ActionGreen,
                         modifier = Modifier.weight(1f),
@@ -225,7 +223,6 @@ private fun Waveform(color: Color, amplitude: Float) {
 private fun ActionChip(
     icon: ImageVector,
     label: String,
-    trailing: String,
     active: Boolean,
     activeColor: Color,
     modifier: Modifier = Modifier,
@@ -263,12 +260,6 @@ private fun ActionChip(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = trailing,
-                fontSize = 13.sp,
-                color = contentColor.copy(alpha = 0.7f),
             )
         }
     }
