@@ -378,7 +378,7 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
 
         val remoteBirth = fields.dateMillisOrZero(Fields.BIRTH_DATE)
         // 云端出生日期和本地差一天以上，说明本地存的是旧版本兜底出来的「今天」，以云端为准修复
-        val birthCorrected = local != null && remoteBirth > 0 && local.birthDate > 0 &&
+        val birthCorrected = local != null && remoteBirth != 0L && local.birthDate != 0L &&
             kotlin.math.abs(remoteBirth - local.birthDate) > 86_400_000L
         if (!birthCorrected && !shouldApply(local, remoteUpdated)) return false
 
@@ -389,7 +389,7 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
                 name = fields.textOrEmpty(Fields.BIRTHDAY_NAME),
                 calendarType = fields.textOrEmpty(Fields.BIRTHDAY_TYPE)
                     .ifBlank { BirthdayEntry.SOLAR },
-                birthDate = remoteBirth.takeIf { it > 0 } ?: local?.birthDate ?: 0L,
+                birthDate = remoteBirth.takeIf { it != 0L } ?: local?.birthDate ?: 0L,
                 thisYearBirthday = local?.thisYearBirthday,
                 thisYearSolar = local?.thisYearSolar,
                 updatedFlag = local?.updatedFlag ?: BirthdayEntry.NO,

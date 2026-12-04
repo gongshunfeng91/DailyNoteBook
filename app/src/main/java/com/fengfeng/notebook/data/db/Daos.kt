@@ -16,6 +16,13 @@ interface LedgerDao {
     @Query("SELECT * FROM ledger_entry ORDER BY date DESC")
     suspend fun all(): List<LedgerEntry>
 
+    /** 待同步条数：新增/修改 + 勾了「同时删云端」的墓碑 */
+    @Query(
+        "SELECT COUNT(*) FROM ledger_entry " +
+            "WHERE syncState != 'SYNCED' AND (syncState != 'DELETED' OR deleteRemote = 1)"
+    )
+    fun observePendingCount(): Flow<Int>
+
     @Query("SELECT * FROM ledger_entry WHERE syncState != 'SYNCED'")
     suspend fun dirty(): List<LedgerEntry>
 
@@ -78,6 +85,13 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise_record ORDER BY date DESC")
     suspend fun all(): List<ExerciseRecord>
 
+    /** 待同步条数：新增/修改 + 勾了「同时删云端」的墓碑 */
+    @Query(
+        "SELECT COUNT(*) FROM exercise_record " +
+            "WHERE syncState != 'SYNCED' AND (syncState != 'DELETED' OR deleteRemote = 1)"
+    )
+    fun observePendingCount(): Flow<Int>
+
     @Query("SELECT * FROM exercise_record WHERE syncState != 'SYNCED'")
     suspend fun dirty(): List<ExerciseRecord>
 
@@ -117,6 +131,13 @@ interface SocialDao {
 
     @Query("SELECT * FROM social_gift ORDER BY date DESC")
     suspend fun all(): List<SocialGift>
+
+    /** 待同步条数：新增/修改 + 勾了「同时删云端」的墓碑 */
+    @Query(
+        "SELECT COUNT(*) FROM social_gift " +
+            "WHERE syncState != 'SYNCED' AND (syncState != 'DELETED' OR deleteRemote = 1)"
+    )
+    fun observePendingCount(): Flow<Int>
 
     @Query("SELECT * FROM social_gift WHERE syncState != 'SYNCED'")
     suspend fun dirty(): List<SocialGift>
@@ -163,6 +184,13 @@ interface FishingDao {
 
     @Query("SELECT * FROM fishing_diary ORDER BY date DESC")
     suspend fun all(): List<FishingDiary>
+
+    /** 待同步条数：新增/修改 + 勾了「同时删云端」的墓碑 */
+    @Query(
+        "SELECT COUNT(*) FROM fishing_diary " +
+            "WHERE syncState != 'SYNCED' AND (syncState != 'DELETED' OR deleteRemote = 1)"
+    )
+    fun observePendingCount(): Flow<Int>
 
     @Query("SELECT * FROM fishing_diary WHERE syncState != 'SYNCED'")
     suspend fun dirty(): List<FishingDiary>
@@ -211,6 +239,13 @@ interface BirthdayDao {
 
     @Query("SELECT * FROM birthday_entry ORDER BY COALESCE(thisYearSolar, birthDate) ASC")
     suspend fun all(): List<BirthdayEntry>
+
+    /** 待同步条数：新增/修改 + 勾了「同时删云端」的墓碑 */
+    @Query(
+        "SELECT COUNT(*) FROM birthday_entry " +
+            "WHERE syncState != 'SYNCED' AND (syncState != 'DELETED' OR deleteRemote = 1)"
+    )
+    fun observePendingCount(): Flow<Int>
 
     @Query("SELECT * FROM birthday_entry WHERE syncState != 'SYNCED'")
     suspend fun dirty(): List<BirthdayEntry>

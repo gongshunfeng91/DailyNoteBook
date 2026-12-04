@@ -88,11 +88,10 @@ fun Map<String, JsonElement>.dateMillisOrZero(key: String): Long {
     if (raw.isEmpty()) return 0L
 
     raw.toLongOrNull()?.let { value ->
-        return when {
-            value <= 0L -> 0L
-            value < 100_000_000_000L -> value * 1000L
-            else -> value
-        }
+        // 1970 年前的生日是负数毫秒，不能当成无效值；只有 0 表示没填
+        if (value == 0L) return 0L
+        // 10 位以内按秒级时间戳处理，13 位毫秒直接使用
+        return if (kotlin.math.abs(value) < 10_000_000_000L) value * 1000L else value
     }
 
     val head = raw.take(19)

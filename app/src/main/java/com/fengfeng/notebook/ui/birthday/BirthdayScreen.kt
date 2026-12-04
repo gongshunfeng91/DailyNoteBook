@@ -162,11 +162,11 @@ class BirthdayViewModel @Inject constructor(
         if (_updating.value) return
         viewModelScope.launch {
             _updating.value = true
-            _message.value = if (onlyFailed) "正在重试失败的农历生日…" else "正在更新农历生日…"
+            _message.value = if (onlyFailed) "正在更新待换算的农历生日…" else "正在更新农历生日…"
             val result = refresher.refreshLunarBirthdays(onlyFailed)
             _message.value = when {
                 result.total == 0 -> if (onlyFailed) {
-                    "没有需要重试的失败记录"
+                    "没有「是否已更新 = 否」的记录"
                 } else {
                     "没有农历生日需要更新"
                 }
@@ -336,40 +336,10 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             visibleSorted.forEachIndexed { index, entry ->
-                                val days = daysUntilNextBirthday(entry.thisYearSolar)
-                                ListRow(
-                                    title = entry.name,
-                                    titleBadge = entry.calendarType,
-                                    icon = Icons.Outlined.Cake,
-                                    iconTint = MaterialTheme.colorScheme.primary,
-                                    subtitle = listOfNotNull(
-                                        "出生日期 ${fullDateLabel(entry.birthDate)}",
-                                        entry.thisYearSolar?.let {
-                                            "今年公历生日 ${birthdayLabel(it)}"
-                                        },
-                                        entry.age?.let { "$it 岁" },
-                                        entry.note.takeIf { it.isNotBlank() },
-                                    ).joinToString("  |  "),
-                                    subtitleStyle = MaterialTheme.typography.bodySmall
-                                        .copy(fontSize = 12.sp),
-                                    subtitleColor = Color(0xFF9CA3AF),
+                                BirthdayListRow(
+                                    entry = entry,
                                     showDivider = index != visibleSorted.lastIndex,
                                     onClick = { editing = entry },
-                                    trailing = {
-                                        Text(
-                                            text = when {
-                                                days == Int.MAX_VALUE -> "待换算"
-                                                days == 0 -> "今天"
-                                                else -> "还有 $days 天"
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = if (days in 0..7) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                        )
-                                    },
                                 )
                             }
                         }
@@ -408,8 +378,8 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                     title = { Text("更新农历生日") },
                     text = {
                         Text(
-                            "全量更新：重新换算所有农历生日的公历日期。\n" +
-                                "更新失败记录：只重试上一次换算失败的条目。"
+                            "全量更新：重新换算所有农历生日。\n" +
+                                "部分更新：只处理「是否已更新」为「否」的记录。"
                         )
                     },
                     confirmButton = {
@@ -423,7 +393,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                             TextButton(onClick = {
                                 showUpdateMenu = false
                                 viewModel.updateLunarBirthdays(onlyFailed = true)
-                            }) { Text("更新失败记录") }
+                            }) { Text("部分更新") }
                             TextButton(onClick = { showUpdateMenu = false }) { Text("取消") }
                         }
                     },
@@ -745,10 +715,18 @@ private fun BirthdayEditDialog(
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var calendarType by remember { mutableStateOf(initial?.calendarType ?: BirthdayEntry.SOLAR) }
-    var birthDate by remember { mutableStateOf(initial?.birthDate?.takeIf { it > 0 } ?: 0L) }
+    var birthDate by remember { mutableStateOf(initial?.birthDate?.takeIf { it != 0L } ?: 0L) }
     var thisYearBirthday by remember { mutableStateOf(initial?.thisYearBirthday) }
     var thisYearSolar by remember { mutableStateOf(initial?.thisYearSolar) }
     var age by remember { mutableStateOf(initial?.age) }
+    var ageText by remember { mutableStateOf(initial?.age?.toString() ?: "") }
+    var thisYearBirthdayText by remember {
+        mutableStateOf(initial?.thisYearBirthday?.let(::fullDateLabel) ?: "")
+    }
+    var thisYearSolarText by remember {
+        mutableStateOf(initial?.thisYearSolar?.let(::fullDateLabel) ?: "")
+    }
+    var updatedFlagText by remember { mutableStateOf(initial?.updatedFlag ?: BirthdayEntry.NO) }
     var updatedFlag by remember { mutableStateOf(initial?.updatedFlag ?: BirthdayEntry.NO) }
     var derivedYear by remember { mutableStateOf(initial?.derivedYear ?: 0) }
     var idCard by remember { mutableStateOf(initial?.idCard ?: "") }
@@ -775,6 +753,12 @@ private fun BirthdayEditDialog(
         note = note.trim(),
     )
 
+    fun syncComputedTexts(source: BirthdayEntry) {
+        ageText = source.age?.toString() ?: ""
+        thisYearBirthdayText = source.thisYearBirthday?.let(::fullDateLabel) ?: ""
+        thisYearSolarText = source.thisYearSolar?.let(::fullDateLabel) ?: ""
+    }
+
     fun onDateSelected(millis: Long) {
         birthDate = millis
         val local = previewLocal(currentEntry())
@@ -783,6 +767,7 @@ private fun BirthdayEditDialog(
         updatedFlag = local.updatedFlag
         age = local.age
         derivedYear = local.derivedYear
+        syncComputedTexts(local)
         calculating = true
         scope.launch {
             try {
@@ -792,6 +777,7 @@ private fun BirthdayEditDialog(
                 updatedFlag = result.updatedFlag
                 age = result.age
                 derivedYear = result.derivedYear
+                syncComputedTexts(result)
                 if (result.updatedFlag == BirthdayEntry.NO) {
                     error = "农历换算失败，请稍后重新选择日期"
                 }
@@ -812,7 +798,7 @@ private fun BirthdayEditDialog(
                 error = "请填写「姓名」"
                 return@FormDialogFrame
             }
-            if (birthDate <= 0) {
+            if (birthDate == 0L) {
                 error = "请选择「出生日期」"
                 return@FormDialogFrame
             }
@@ -833,7 +819,7 @@ private fun BirthdayEditDialog(
                         onClick = {
                             if (calendarType != value) {
                                 calendarType = value
-                                if (birthDate > 0) onDateSelected(birthDate)
+                                if (birthDate != 0L) onDateSelected(birthDate)
                             }
                         },
                         color = if (selected) {
@@ -868,7 +854,7 @@ private fun BirthdayEditDialog(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (birthDate > 0) fullDateLabel(birthDate) else "请选择",
+                    text = if (birthDate != 0L) fullDateLabel(birthDate) else "请选择",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Icon(
@@ -893,11 +879,12 @@ private fun BirthdayEditDialog(
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
-                value = age?.let { "$it 岁" } ?: "—",
-                onValueChange = {},
+                value = ageText,
+                onValueChange = {
+                    ageText = it.filter { ch -> ch.isDigit() }
+                    age = ageText.toIntOrNull()
+                },
                 label = { Text("年龄") },
-                readOnly = true,
-                enabled = false,
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -908,30 +895,66 @@ private fun BirthdayEditDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ReadOnlyField(
-                label = "今年生日",
-                value = monthDayLabel(thisYearBirthday).ifBlank { "待换算" },
-                calculating = calculating,
+            OutlinedTextField(
+                value = thisYearBirthdayText,
+                onValueChange = {
+                    thisYearBirthdayText = it
+                    thisYearBirthday = parseLooseDate(it)
+                },
+                label = { Text("今年生日") },
+                placeholder = { Text("yyyy-MM-dd") },
+                singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            ReadOnlyField(
-                label = "今年公历生日",
-                value = monthDayLabel(thisYearSolar).ifBlank { "待换算" },
-                calculating = calculating,
+            OutlinedTextField(
+                value = thisYearSolarText,
+                onValueChange = {
+                    thisYearSolarText = it
+                    thisYearSolar = parseLooseDate(it)
+                },
+                label = { Text("今年公历生日") },
+                placeholder = { Text("yyyy-MM-dd") },
+                singleLine = true,
                 modifier = Modifier.weight(1f),
             )
         }
 
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = updatedFlag,
-            onValueChange = {},
-            label = { Text("是否已更新") },
-            readOnly = true,
-            enabled = false,
-            singleLine = true,
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "是否已更新",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            listOf(BirthdayEntry.YES, BirthdayEntry.NO).forEach { value ->
+                val selected = updatedFlagText == value
+                Surface(
+                    onClick = { updatedFlagText = value; updatedFlag = value },
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         FormTextField("身份证号码", idCard, { idCard = it }, placeholder = "可不填")
         Spacer(Modifier.height(8.dp))
@@ -948,7 +971,7 @@ private fun BirthdayEditDialog(
         }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = datePickerInitialMillis(
-                birthDate.takeIf { it > 0 } ?: defaultBirthMillis
+                birthDate.takeIf { it != 0L } ?: defaultBirthMillis
             ),
         )
         DatePickerDialog(
@@ -973,6 +996,110 @@ private fun BirthdayEditDialog(
             title = { Text("提示") },
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { error = null }) { Text("确定") } },
+        )
+    }
+}
+
+@Composable
+private fun BirthdayListRow(
+    entry: BirthdayEntry,
+    showDivider: Boolean,
+    onClick: () -> Unit,
+) {
+    val days = daysUntilNextBirthday(entry.thisYearSolar)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.Cake,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = entry.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    BirthdayTypeBadge(entry.calendarType)
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "出生日期 " + if (entry.birthDate != 0L) {
+                        fullDateLabel(entry.birthDate)
+                    } else {
+                        "—"
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = Color(0xFF9CA3AF),
+                    maxLines = 1,
+                )
+                Text(
+                    text = "今年公历生日 " + (entry.thisYearSolar?.let(::fullDateLabel) ?: "待换算"),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = Color(0xFF9CA3AF),
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = entry.age?.let { "距离 ${it + 1} 岁" } ?: "—",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = when {
+                        days == Int.MAX_VALUE -> "待换算"
+                        days == 0 -> "还有 0 天"
+                        else -> "还有 $days 天"
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = if (days in 0..7) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color(0xFF9CA3AF)
+                    },
+                    maxLines = 1,
+                )
+            }
+        }
+        if (showDivider) {
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+    }
+}
+
+/** 公历 / 农历小标签，样式与其它列表徽标一致 */
+@Composable
+private fun BirthdayTypeBadge(text: String) {
+    Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 3.dp),
         )
     }
 }
@@ -1011,3 +1138,19 @@ private fun monthDayLabel(millis: Long?): String =
     } else {
         SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(millis))
     }
+
+/** 表单里手填的日期：支持 yyyy-MM-dd / yyyy/M/d，解析失败返回 null */
+private fun parseLooseDate(text: String): Long? {
+    val value = text.trim()
+    if (value.isEmpty()) return null
+    for (pattern in listOf("yyyy-MM-dd", "yyyy/M/d", "yyyy-M-d", "yyyy年M月d日")) {
+        val millis = runCatching {
+            java.text.SimpleDateFormat(pattern, Locale.getDefault())
+                .apply { isLenient = false }
+                .parse(value)
+                ?.time
+        }.getOrNull()
+        if (millis != null) return millis
+    }
+    return null
+}

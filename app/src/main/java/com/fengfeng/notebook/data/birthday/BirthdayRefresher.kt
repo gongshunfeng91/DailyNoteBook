@@ -33,7 +33,7 @@ class BirthdayRefresher @Inject constructor(
     /** 用户选择日期后、请求接口前，先本地带出可计算的派生字段 */
     fun previewLocal(entry: BirthdayEntry, today: Long = System.currentTimeMillis()): BirthdayEntry {
         val year = yearOf(today)
-        if (entry.birthDate <= 0) {
+        if (entry.birthDate == 0L) {
             return entry.copy(
                 thisYearBirthday = null,
                 thisYearSolar = null,
@@ -96,8 +96,8 @@ class BirthdayRefresher @Inject constructor(
      */
     suspend fun refreshLunarBirthdays(onlyFailed: Boolean = false): LunarRefreshResult {
         val targets = dao.all()
-            .filter { it.isLunar && it.birthDate > 0 }
-            .filter { !onlyFailed || it.updatedFlag != BirthdayEntry.YES }
+            .filter { it.isLunar && it.birthDate != 0L }
+            .filter { !onlyFailed || it.updatedFlag == BirthdayEntry.NO }
 
         var success = 0
         val failedNames = mutableListOf<String>()
@@ -134,7 +134,7 @@ class BirthdayRefresher @Inject constructor(
         force: Boolean = false,
     ): BirthdayEntry {
         val year = yearOf(today)
-        if (entry.birthDate <= 0) {
+        if (entry.birthDate == 0L) {
             return entry.copy(
                 thisYearBirthday = null,
                 thisYearSolar = null,

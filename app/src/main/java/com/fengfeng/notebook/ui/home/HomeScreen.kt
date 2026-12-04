@@ -133,7 +133,6 @@ data class HomeStats(
     val nextBirthdayName: String = "",
     val nextBirthdayDays: Int = -1,
     val nextBirthdayText: String = "",
-    val pendingCount: Int = 0,
 )
 
 @HiltViewModel
@@ -193,10 +192,18 @@ class HomeViewModel @Inject constructor(
             nextBirthdayName = next?.name ?: "",
             nextBirthdayDays = next?.let { daysUntilNextBirthday(it.thisYearSolar) } ?: -1,
             nextBirthdayText = next?.let { birthdayLabel(it.thisYearSolar) } ?: "",
-            pendingCount = (ledgers + exercises + socials + fishings + birthdays)
-                .count { it.syncState != SyncState.SYNCED },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeStats())
+
+    /** 待同步条数：含勾选「同时删云端」后等待同步的删除记录 */
+    val pendingSync: StateFlow<Int> = combine(
+        ledger.observePendingCount(),
+        exercise.observePendingCount(),
+        social.observePendingCount(),
+        fishing.observePendingCount(),
+        birthday.observePendingCount(),
+    ) { a, b, c, d, e -> a + b + c + d + e }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _syncing = MutableStateFlow(false)
     val syncing = _syncing.asStateFlow()
@@ -403,6 +410,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val stats by viewModel.stats.collectAsState()
+    val pendingSync by viewModel.pendingSync.collectAsState()
     val name by viewModel.userName.collectAsState()
     val lastSyncAt by viewModel.lastSyncAt.collectAsState()
     val syncing by viewModel.syncing.collectAsState()
@@ -466,8 +474,8 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = if (stats.pendingCount > 0) {
-                                "${stats.pendingCount} 条待同步"
+                            text = if (pendingSync > 0) {
+                                "$pendingSync 条待同步"
                             } else {
                                 "全部已同步"
                             },
@@ -564,7 +572,7 @@ fun HomeScreen(
 
             item {
                 GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    InfoRow("待同步", "${stats.pendingCount} 条")
+                    InfoRow("待同步", "$pendingSync 条")
                     RowDivider()
                     InfoRow(
                         label = "上次同步",
