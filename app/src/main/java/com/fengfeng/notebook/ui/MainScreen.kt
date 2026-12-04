@@ -17,6 +17,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Phishing
+import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Phishing
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,18 +87,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private val TABS = listOf(
-    Tab("home", "首页", R.drawable.ic_menu_home_off, R.drawable.ic_menu_home_on),
-    Tab("ledger", "记账", R.drawable.ic_menu_ledger_off, R.drawable.ic_menu_ledger_on),
-    Tab(
-        "exercise", "运动",
-        R.drawable.ic_menu_exercise_off, R.drawable.ic_menu_exercise_on,
-    ),
-    Tab("social", "人情", R.drawable.ic_menu_social_off, R.drawable.ic_menu_social_on),
-    Tab("fishing", "钓鱼", R.drawable.ic_menu_fishing_off, R.drawable.ic_menu_fishing_on),
-    Tab(
-        "birthday", "生日",
-        R.drawable.ic_menu_birthday_off, R.drawable.ic_menu_birthday_on,
-    ),
+    Tab("home", "首页", Icons.Outlined.Home, Icons.Filled.Home),
+    Tab("ledger", "记账", Icons.Outlined.MenuBook, Icons.Filled.MenuBook),
+    Tab("exercise", "运动", Icons.Outlined.FitnessCenter, Icons.Filled.FitnessCenter),
+    Tab("social", "人情", Icons.Outlined.CardGiftcard, Icons.Filled.CardGiftcard),
+    Tab("fishing", "钓鱼", Icons.Outlined.Phishing, Icons.Filled.Phishing),
+    Tab("birthday", "生日", Icons.Outlined.Cake, Icons.Filled.Cake),
 )
 
 /**
@@ -187,6 +194,7 @@ private fun MainTabs(
                     tabs = TABS,
                     selectedRoute = currentRoute,
                     hidden = barHidden,
+                    onRestore = { barHidden = false },
                     onSelect = { tab ->
                         if (currentRoute != tab.route) {
                             nav.navigate(tab.route) {
