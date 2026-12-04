@@ -379,7 +379,26 @@ fun LedgerHeader(
     }
 }
 
-/** 每日卡片头：日期 + 星期 + 出/入小计 */
+/** 吸顶用的日期头：左侧日期、右侧「出/入」小计，带页面底色 */
+@Composable
+fun LedgerStickyHeader(date: Long, out: Double, income: Double) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = dayWithWeek(date),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(1f))
+        DayTotals(out = out, income = income)
+    }
+}
+
 @Composable
 fun DayTotals(out: Double, income: Double) {
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -199,7 +199,7 @@ class LedgerViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LedgerScreen(
     viewModel: LedgerViewModel = hiltViewModel(),
@@ -352,13 +352,12 @@ fun LedgerScreen(
             // 按日期分组：组头 13 号灰字，组内白色圆角卡片 + 分隔线
             val grouped = groupByDayDesc(visibleItems) { it.date }
             grouped.forEach { (date, dayItems) ->
-                item(key = "h$date") {
-                    GroupHeader(dayWithWeek(date)) {
-                        DayTotals(
-                            out = dayItems.filter { it.direction == "支出" }.sumOf { it.amount },
-                            income = dayItems.filter { it.direction == "收入" }.sumOf { it.amount },
-                        )
-                    }
+                stickyHeader(key = "h$date") {
+                    LedgerStickyHeader(
+                        date = date,
+                        out = dayItems.filter { it.direction == "支出" }.sumOf { it.amount },
+                        income = dayItems.filter { it.direction == "收入" }.sumOf { it.amount },
+                    )
                 }
                 item(key = "g$date") {
                     GroupCard(
