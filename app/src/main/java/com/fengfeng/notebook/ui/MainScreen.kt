@@ -151,6 +151,8 @@ private fun MainTabs(
         var accumulated = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // 只响应手指拖动，自动滚动（恢复位置、惯性）不动导航
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
                 val dy = available.y
                 if (dy == 0f) return Offset.Zero
                 accumulated = if (accumulated * dy < 0f) dy else accumulated + dy
