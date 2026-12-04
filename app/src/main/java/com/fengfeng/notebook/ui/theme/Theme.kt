@@ -132,6 +132,18 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(Radius.xl),
 )
 
+/** 模块头部配色：深色模式统一压暗一档，避免整块荧光绿 */
+@Composable
+fun moduleHeaderColor(amber: Boolean = false): Color {
+    val dark = isSystemInDarkTheme()
+    return when {
+        amber && dark -> HeaderAmberDeep
+        amber -> HeaderAmber
+        dark -> HeaderGreenDeep
+        else -> HeaderGreen
+    }
+}
+
 @Composable
 fun FengfengTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

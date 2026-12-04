@@ -99,6 +99,7 @@ import com.fengfeng.notebook.ui.ledger.matchesDateFilter
 import com.fengfeng.notebook.ui.ledger.monthFilterLabel
 import com.fengfeng.notebook.ui.ledger.nextMonthStart
 import com.fengfeng.notebook.ui.theme.HeaderGreen
+import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import com.fengfeng.notebook.ui.voice.VoiceDraftViewModel
 import com.fengfeng.notebook.ui.common.filterDecimal2
 import com.fengfeng.notebook.ui.common.formatDay
@@ -237,7 +238,7 @@ fun SocialScreen(
 
     // 统计切到「收到」时，整页强调色切成琥珀色
     val receiveTint = tab == 1 && statsMode == 1
-    val headerColor = if (receiveTint) Color(0xFFD59A22) else HeaderGreen
+    val headerColor = moduleHeaderColor(amber = receiveTint)
     val accentColor = if (receiveTint) AmountIncome else MaterialTheme.colorScheme.primary
 
     LaunchedEffect(receiveTint) {

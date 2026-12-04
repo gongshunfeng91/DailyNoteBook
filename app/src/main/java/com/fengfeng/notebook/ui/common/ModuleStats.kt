@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fengfeng.notebook.ui.theme.HeaderGreen
+import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import java.lang.Math.expm1
 import java.lang.Math.log1p
 import kotlin.math.abs
@@ -68,16 +69,17 @@ fun ModuleHeader(
     onTabChange: (Int) -> Unit,
     monthLabel: String = "",
     onMonthClick: (() -> Unit)? = null,
-    headerColor: Color = HeaderGreen,
+    headerColor: Color? = null,
     filterLabel: String? = null,
     onFilterClick: (() -> Unit)? = null,
     showFilter: Boolean = false,
     summaryContent: (@Composable () -> Unit)? = null,
 ) {
+    val barColor = headerColor ?: moduleHeaderColor()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(headerColor),
+            .background(barColor),
     ) {
         Text(
             text = title,

@@ -53,6 +53,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fengfeng.notebook.R
+import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import com.fengfeng.notebook.data.config.ConfigRepository
 import com.fengfeng.notebook.ui.birthday.BirthdayScreen
 import com.fengfeng.notebook.ui.common.PermissionHelper
@@ -96,7 +97,7 @@ private val TABS = listOf(
 fun MainScreen() {
     val appState: AppStateViewModel = hiltViewModel()
     val ready by appState.isReady.collectAsState()
-    val defaultStatusBarColor = colorResource(R.color.status_bar).toArgb()
+    val defaultStatusBarColor = moduleHeaderColor().toArgb()
     var statusBarColor by remember { mutableIntStateOf(defaultStatusBarColor) }
 
     Box(modifier = Modifier.fillMaxSize()) {

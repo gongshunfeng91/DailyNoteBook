@@ -99,6 +99,7 @@ import com.fengfeng.notebook.ui.common.MicButtonState
 import com.fengfeng.notebook.ui.common.MicRecordButton
 import com.fengfeng.notebook.ui.common.voicePressGesture
 import com.fengfeng.notebook.ui.theme.HeaderGreen
+import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import com.fengfeng.notebook.ui.voice.ReleaseAction
 import com.fengfeng.notebook.ui.voice.VoiceRecordOverlay
 import com.fengfeng.notebook.ui.voice.VoiceTextDialog
@@ -462,7 +463,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(HeaderGreen)
+                        .background(moduleHeaderColor())
                         .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
