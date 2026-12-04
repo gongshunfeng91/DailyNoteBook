@@ -377,10 +377,21 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
         if (local != null && local.syncState != SyncState.SYNCED) return false
 
         val remoteBirth = fields.dateMillisOrZero(Fields.BIRTH_DATE)
+        val remoteThisYear = fields.dateMillisOrZero(Fields.BIRTHDAY_THIS_YEAR)
+            .takeIf { it != 0L }
+        val remoteThisSolar = fields.dateMillisOrZero(Fields.BIRTHDAY_THIS_SOLAR)
+            .takeIf { it != 0L }
+        val remoteAge = fields.longOrZero(Fields.BIRTHDAY_AGE)
+            .takeIf { it > 0 }?.toInt()
+        val remoteFlag = fields.textOrEmpty(Fields.BIRTHDAY_UPDATED).trim()
+            .takeIf { it == BirthdayEntry.YES || it == BirthdayEntry.NO }
         // 云端出生日期和本地差一天以上，说明本地存的是旧版本兜底出来的「今天」，以云端为准修复
         val birthCorrected = local != null && remoteBirth != 0L && local.birthDate != 0L &&
             kotlin.math.abs(remoteBirth - local.birthDate) > 86_400_000L
-        if (!birthCorrected && !shouldApply(local, remoteUpdated)) return false
+        // 之前同步时派生字段没带下来（本地为空，云端有值）：补一次
+        val derivedMissing = local != null && remoteThisSolar != null &&
+            (local.thisYearSolar == null || local.thisYearBirthday == null || local.age == null)
+        if (!birthCorrected && !derivedMissing && !shouldApply(local, remoteUpdated)) return false
 
         dao.upsert(
             BirthdayEntry(
@@ -390,13 +401,13 @@ class BirthdayAdapter(private val dao: BirthdayDao) : TableAdapter {
                 calendarType = fields.textOrEmpty(Fields.BIRTHDAY_TYPE)
                     .ifBlank { BirthdayEntry.SOLAR },
                 birthDate = remoteBirth.takeIf { it != 0L } ?: local?.birthDate ?: 0L,
-                thisYearBirthday = local?.thisYearBirthday,
-                thisYearSolar = local?.thisYearSolar,
-                updatedFlag = local?.updatedFlag ?: BirthdayEntry.NO,
+                thisYearBirthday = local?.thisYearBirthday ?: remoteThisYear,
+                thisYearSolar = local?.thisYearSolar ?: remoteThisSolar,
+                updatedFlag = local?.updatedFlag ?: remoteFlag ?: BirthdayEntry.NO,
                 idCard = fields.textOrEmpty(Fields.BIRTHDAY_ID_CARD),
                 address = fields.textOrEmpty(Fields.BIRTHDAY_ADDRESS),
                 phone = fields.textOrEmpty(Fields.BIRTHDAY_PHONE),
-                age = local?.age,
+                age = local?.age ?: remoteAge,
                 note = fields.textOrEmpty(Fields.NOTE),
                 remoteId = remoteId,
                 syncState = SyncState.SYNCED,

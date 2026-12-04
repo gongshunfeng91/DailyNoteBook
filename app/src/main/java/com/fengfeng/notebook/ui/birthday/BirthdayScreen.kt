@@ -382,19 +382,18 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                                 "部分更新：只处理「是否已更新」为「否」的记录。"
                         )
                     },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            showUpdateMenu = false
-                            viewModel.updateLunarBirthdays(onlyFailed = false)
-                        }) { Text("全量更新") }
-                    },
+                    confirmButton = {},
                     dismissButton = {
                         Row {
+                            TextButton(onClick = { showUpdateMenu = false }) { Text("取消") }
                             TextButton(onClick = {
                                 showUpdateMenu = false
                                 viewModel.updateLunarBirthdays(onlyFailed = true)
                             }) { Text("部分更新") }
-                            TextButton(onClick = { showUpdateMenu = false }) { Text("取消") }
+                            TextButton(onClick = {
+                                showUpdateMenu = false
+                                viewModel.updateLunarBirthdays(onlyFailed = false)
+                            }) { Text("全量更新") }
                         }
                     },
                 )
@@ -1054,8 +1053,12 @@ private fun BirthdayListRow(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = entry.age?.let { "距离 ${it + 1} 岁" } ?: "—",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (days in 0..7) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                 )
                 Text(
@@ -1064,11 +1067,11 @@ private fun BirthdayListRow(
                         days == 0 -> "还有 0 天"
                         else -> "还有 $days 天"
                     },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (days in 0..7) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        Color(0xFF9CA3AF)
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
                 )
