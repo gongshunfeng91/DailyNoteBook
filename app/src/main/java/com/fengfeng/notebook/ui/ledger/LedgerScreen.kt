@@ -57,6 +57,7 @@ import com.fengfeng.notebook.data.db.OptionKind
 import com.fengfeng.notebook.data.db.OptionRepository
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.BigNumber
 import com.fengfeng.notebook.ui.common.categoryIcon
@@ -361,7 +362,9 @@ fun LedgerScreen(
                 }
                 item(key = "g$date") {
                     GroupCard(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        modifier = Modifier
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                        .revealOnFirstComposition(),
                     ) {
                         dayItems.forEachIndexed { index, entry ->
                             val (amountColor, sign) = when (entry.direction) {

@@ -54,6 +54,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import com.fengfeng.notebook.ui.common.pressFeedback
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -973,10 +975,14 @@ fun CapsuleFab(
     icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.EditNote,
 ) {
     val alpha by animateFloatAsState(targetValue = scrollAlpha, label = "fabAlpha")
+    val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
         onClick = onClick,
-        modifier = modifier.alpha(alpha),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .alpha(alpha)
+            .pressFeedback(interactionSource),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,

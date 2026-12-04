@@ -70,6 +70,7 @@ import com.fengfeng.notebook.data.db.SocialDao
 import com.fengfeng.notebook.data.db.SocialGift
 import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.groupByDayDesc
 import com.fengfeng.notebook.ui.common.EmptyHint
@@ -80,6 +81,7 @@ import com.fengfeng.notebook.ui.common.FormDialogFrame
 import com.fengfeng.notebook.ui.common.FormTextField
 import com.fengfeng.notebook.ui.common.EmptyState
 import com.fengfeng.notebook.ui.common.GroupCard
+import com.fengfeng.notebook.ui.common.StickyGroupHeader
 import com.fengfeng.notebook.ui.common.GroupHeader
 import com.fengfeng.notebook.ui.common.ListRow
 import com.fengfeng.notebook.ui.common.ModuleHeader
@@ -167,7 +169,7 @@ class SocialViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SocialScreen(
     onStatusBarColor: (Int) -> Unit = {},
@@ -320,10 +322,12 @@ fun SocialScreen(
 
                     val grouped = groupByDayDesc(visibleItems) { it.date }
                     grouped.forEach { (date, dayItems) ->
-                        item(key = "h$date") { GroupHeader(dayWithWeek(date)) }
+                        stickyHeader(key = "h$date") { StickyGroupHeader(dayWithWeek(date)) }
                         item(key = "g$date") {
                             GroupCard(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                modifier = Modifier
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                        .revealOnFirstComposition(),
                             ) {
                                 dayItems.forEachIndexed { index, gift ->
                                     val outgoing = gift.direction == "送出"

@@ -86,10 +86,12 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.media.MediaUploader
 import com.fengfeng.notebook.network.FeishuClient
 import com.fengfeng.notebook.sync.SyncEngine
+import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.groupByDayDesc
 import com.fengfeng.notebook.ui.common.EmptyState
 import com.fengfeng.notebook.ui.common.GroupCard
+import com.fengfeng.notebook.ui.common.StickyGroupHeader
 import com.fengfeng.notebook.ui.common.GroupHeader
 import com.fengfeng.notebook.ui.common.ListRow
 import com.fengfeng.notebook.ui.common.ModuleHeader
@@ -284,7 +286,7 @@ class FishingViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
     val items by viewModel.items.collectAsState()
@@ -417,10 +419,12 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
 
                     val grouped = groupByDayDesc(visibleItems) { it.date }
                     grouped.forEach { (date, dayItems) ->
-                        item(key = "h$date") { GroupHeader(dayWithWeek(date)) }
+                        stickyHeader(key = "h$date") { StickyGroupHeader(dayWithWeek(date)) }
                         item(key = "g$date") {
                             GroupCard(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                modifier = Modifier
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                        .revealOnFirstComposition(),
                             ) {
                                 dayItems.forEachIndexed { index, entry ->
                                     ListRow(

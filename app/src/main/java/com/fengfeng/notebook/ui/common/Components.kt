@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +65,48 @@ fun GroupHeader(
             Spacer(Modifier.weight(1f))
             trailing()
         }
+    }
+}
+
+/** 骨架占位条：和真实内容同尺寸，数据到达后原位替换 */
+@Composable
+fun SkeletonBar(
+    width: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp = 12.dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(width, height)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    )
+}
+
+/** 骨架行：左右两块灰条，高度对齐 InfoRow */
+@Composable
+fun SkeletonRow(labelWidth: androidx.compose.ui.unit.Dp = 64.dp) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonBar(labelWidth)
+        Spacer(Modifier.weight(1f))
+        SkeletonBar(56.dp)
+    }
+}
+
+/** 吸顶用分组头：加一层页面底色，滚动时内容不会从字缝里透出来 */
+@Composable
+fun StickyGroupHeader(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        GroupHeader(text)
     }
 }
 
@@ -121,10 +165,22 @@ fun ListRow(
     showDivider: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .pressFeedback(interactionSource)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.foundation.LocalIndication.current,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .heightIn(min = 56.dp)
             .padding(start = PagePadding, end = PagePadding, top = 10.dp, bottom = 10.dp),
     ) {

@@ -86,6 +86,8 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.sync.SyncEngine
 import com.fengfeng.notebook.ui.common.BusyOverlay
+import com.fengfeng.notebook.ui.common.SkeletonBar
+import com.fengfeng.notebook.ui.common.SkeletonRow
 import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.PermissionHelper
 import com.fengfeng.notebook.ui.common.KvRow
@@ -164,7 +166,7 @@ class HomeViewModel @Inject constructor(
     val unreadCount: StateFlow<Int> = notificationDao.observeUnreadCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val stats: StateFlow<HomeStats> = combine(
+    val stats: StateFlow<HomeStats?> = combine(
         ledger.observeAll(),
         exercise.observeAll(),
         social.observeAll(),
@@ -194,7 +196,7 @@ class HomeViewModel @Inject constructor(
             nextBirthdayDays = next?.let { daysUntilNextBirthday(it.thisYearSolar) } ?: -1,
             nextBirthdayText = next?.let { birthdayLabel(it.thisYearSolar) } ?: "",
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeStats())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 待同步条数：含勾选「同时删云端」后等待同步的删除记录 */
     val pendingSync: StateFlow<Int> = combine(
@@ -410,7 +412,9 @@ fun HomeScreen(
     onOpenVoiceTarget: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    val stats by viewModel.stats.collectAsState()
+    val statsState by viewModel.stats.collectAsState()
+    val stats = statsState ?: HomeStats()
+    val statsLoading = statsState == null
     val pendingSync by viewModel.pendingSync.collectAsState()
     val name by viewModel.userName.collectAsState()
     val lastSyncAt by viewModel.lastSyncAt.collectAsState()
@@ -520,9 +524,15 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                 ) {
-                    BigNumber("¥${money(stats.monthExpense)}", "本月支出", AmountExpense)
-                    Spacer(Modifier.width(32.dp))
-                    BigNumber("¥${money(stats.monthIncome)}", "本月收入", AmountIncome)
+                    if (statsLoading) {
+                        SkeletonBar(width = 96.dp, height = 26.dp)
+                        Spacer(Modifier.width(28.dp))
+                        SkeletonBar(width = 96.dp, height = 26.dp)
+                    } else {
+                        BigNumber("¥${money(stats.monthExpense)}", "本月支出", AmountExpense)
+                        Spacer(Modifier.width(32.dp))
+                        BigNumber("¥${money(stats.monthIncome)}", "本月收入", AmountIncome)
+                    }
                 }
             }
 
@@ -530,21 +540,28 @@ fun HomeScreen(
 
             item {
                 GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    InfoRow("运动", "${stats.exerciseCount} 次 · ${stats.exerciseMinutes} 分钟")
-                    RowDivider()
-                    InfoRow(
-                        label = "人情送出",
-                        value = "¥${money(stats.socialSent)}",
-                        valueColor = AmountExpense,
-                    )
-                    RowDivider()
-                    InfoRow(
-                        label = "人情收到",
-                        value = "¥${money(stats.socialReceived)}",
-                        valueColor = AmountIncome,
-                    )
-                    RowDivider()
-                    InfoRow("钓鱼", "${money(stats.fishingWeightJin)} 斤")
+                    if (statsLoading) {
+                        repeat(4) { index ->
+                            if (index > 0) RowDivider()
+                            SkeletonRow()
+                        }
+                    } else {
+                        InfoRow("运动", "${stats.exerciseCount} 次 · ${stats.exerciseMinutes} 分钟")
+                        RowDivider()
+                        InfoRow(
+                            label = "人情送出",
+                            value = "¥${money(stats.socialSent)}",
+                            valueColor = AmountExpense,
+                        )
+                        RowDivider()
+                        InfoRow(
+                            label = "人情收到",
+                            value = "¥${money(stats.socialReceived)}",
+                            valueColor = AmountIncome,
+                        )
+                        RowDivider()
+                        InfoRow("钓鱼", "${money(stats.fishingWeightJin)} 斤")
+                    }
                 }
             }
 
@@ -552,7 +569,11 @@ fun HomeScreen(
 
             item {
                 GroupCard(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    if (stats.nextBirthdayName.isBlank()) {
+                    if (statsLoading) {
+                        SkeletonRow()
+                        RowDivider()
+                        SkeletonRow()
+                    } else if (stats.nextBirthdayName.isBlank()) {
                         InfoRow("还没有记录生日", "—")
                     } else {
                         InfoRow(stats.nextBirthdayName, stats.nextBirthdayText)

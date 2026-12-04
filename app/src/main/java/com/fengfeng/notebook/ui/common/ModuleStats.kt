@@ -35,6 +35,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -428,6 +433,12 @@ fun StatsBarChart(
     }
 
     val scale = YScale(values, nonLinearY, startYAtMin)
+    // 首次进入视口时从 0 长出来，数字同步缓动
+    val growth = remember { Animatable(0f) }
+    LaunchedEffect(values) {
+        growth.snapTo(0f)
+        growth.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+    }
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 9.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
@@ -528,7 +539,7 @@ fun StatsBarChart(
                     )
 
                     values.forEachIndexed { index, value ->
-                        val h = (scale.ratio(value) * (baseline - top)).coerceAtLeast(1f)
+                        val h = (scale.ratio(value) * growth.value * (baseline - top)).coerceAtLeast(1f)
                         val x = inset + index * step + (step - barWidth) / 2
                         drawRect(
                             color = if (index == values.lastIndex) {
@@ -541,7 +552,7 @@ fun StatsBarChart(
                         )
                         if (showBarValue && showValueAt(index)) {
                             val text = measurer.measure(
-                                AnnotatedString(valueText(value)),
+                                AnnotatedString(valueText(value * growth.value.toDouble())),
                                 style = valueStyle,
                             )
                             drawText(
@@ -597,6 +608,12 @@ fun StatsLineChart(
     }
 
     val scale = YScale(values.map { it.second }, nonLinearY, startYAtMin)
+    // 首次进入视口时从 0 长出来，数字同步缓动
+    val growth = remember { Animatable(0f) }
+    LaunchedEffect(values) {
+        growth.snapTo(0f)
+        growth.animateTo(1f, animationSpec = tween(650, easing = FastOutSlowInEasing))
+    }
     val measurer = rememberTextMeasurer()
     val valueStyle = TextStyle(fontSize = 8.sp, color = accent)
     val axisColor = MaterialTheme.colorScheme.outlineVariant
@@ -690,7 +707,7 @@ fun StatsLineChart(
                     val points = values.mapIndexed { index, (_, value) ->
                         Offset(
                             x = inset + step * (index + 0.5f),
-                            y = baseline - scale.ratio(value) * (baseline - top),
+                            y = baseline - scale.ratio(value) * growth.value * (baseline - top),
                         )
                     }
                     if (points.size > 1) {
@@ -707,7 +724,10 @@ fun StatsLineChart(
                     }
                     values.forEachIndexed { index, (_, value) ->
                         if (!showValueAt(index)) return@forEachIndexed
-                        val text = measurer.measure(AnnotatedString(valueText(value)), style = valueStyle)
+                        val text = measurer.measure(
+                            AnnotatedString(valueText(value * growth.value.toDouble())),
+                            style = valueStyle,
+                        )
                         val point = points[index]
                         drawText(
                             textLayoutResult = text,
