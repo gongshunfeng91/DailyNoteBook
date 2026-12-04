@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -624,9 +625,9 @@ fun HomeScreen(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp)
-                    // 长度取屏宽的黄金比例，高度保持不变
-                    .size(width = LocalConfiguration.current.screenWidthDp.dp * 0.618f, height = 54.dp)
+                    .padding(horizontal = 24.dp, vertical = 10.dp)
+                    .fillMaxWidth()
+                    .height(56.dp)
                     .then(
                         if (aiReady) {
                             Modifier.voicePressGesture(
@@ -659,7 +660,7 @@ fun HomeScreen(
                             Modifier.clickable { noticeAiRequired() }
                         }
                     ),
-                shape = RoundedCornerShape(27.dp),
+                shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 0.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -667,35 +668,52 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(
-                                    androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f),
-                                    androidx.compose.ui.graphics.Color.Transparent,
-                                )
-                            ),
-                            androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
-                        )
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MicRecordButton(
-                        state = when {
-                            recording -> MicButtonState.ACTIVE
-                            aiReady -> MicButtonState.IDLE
-                            else -> MicButtonState.DISABLED
-                        },
-                        modifier = Modifier.size(23.dp),
-                        gestureEnabled = false,
-                        ringSize = 56.dp,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "可长按 语音录入",
-                        fontSize = 12.sp,
-                        color = Color(0xFF9CA3AF),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MicRecordButton(
+                            state = when {
+                                recording -> MicButtonState.ACTIVE
+                                aiReady -> MicButtonState.IDLE
+                                else -> MicButtonState.DISABLED
+                            },
+                            modifier = Modifier.size(24.dp),
+                            gestureEnabled = false,
+                            ringSize = 40.dp,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (recording) "正在录音…" else "按住说话",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (aiReady) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = if (aiReady) {
+                                "松手发送，左右滑动可取消或编辑"
+                            } else {
+                                "需要先在「我的 → AI 配置」开启"
+                            },
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
