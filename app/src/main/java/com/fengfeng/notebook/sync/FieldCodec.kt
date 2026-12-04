@@ -99,7 +99,7 @@ fun Map<String, JsonElement>.dateMillisOrZero(key: String): Long {
         val millis = runCatching {
             SimpleDateFormat(pattern, Locale.CHINA).apply { isLenient = false }.parse(head)?.time
         }.getOrNull()
-        if (millis != null && millis > 0) {
+        if (millis != null && millis != 0L) {
             return Calendar.getInstance().apply { timeInMillis = millis }.timeInMillis
         }
     }
