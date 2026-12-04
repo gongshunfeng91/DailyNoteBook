@@ -86,7 +86,7 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.sync.SyncEngine
 import com.fengfeng.notebook.ui.common.BusyOverlay
-import com.fengfeng.notebook.ui.common.CenterMessage
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.PermissionHelper
 import com.fengfeng.notebook.ui.common.KvRow
 import com.fengfeng.notebook.ui.common.BigNumber
@@ -683,7 +683,7 @@ fun HomeScreen(
                     onSend = viewModel::submitVoiceText,
                 )
             }
-            CenterMessage(message = message, onDismiss = viewModel::clearMessage)
+            AppFeedback(message = message, onDismiss = viewModel::clearMessage)
 
             aiNotice?.let { notice ->
                 AlertDialog(

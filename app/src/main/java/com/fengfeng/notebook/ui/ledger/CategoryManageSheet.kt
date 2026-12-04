@@ -69,6 +69,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.DialogProperties
 import com.fengfeng.notebook.data.db.OptionItem
 import com.fengfeng.notebook.data.db.OptionSeeds
+import com.fengfeng.notebook.ui.common.AppConfirmDialog
 import com.fengfeng.notebook.ui.common.CategoryIcon
 import com.fengfeng.notebook.ui.common.categoryIcon
 import kotlin.math.roundToInt
@@ -271,28 +272,16 @@ fun CategoryManageSheet(
                 }
 
                 deleteItem?.let { item ->
-                    AlertDialog(
-                        onDismissRequest = { deleteItem = null },
-                        title = { Text("删除分类") },
+                    AppConfirmDialog(
+                        title = "删除分类",
                         text = {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    "删除后，「${item.name}」分类下的内容将归类为「其他」分类",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
+                            Text("删除后，「${item.name}」分类下的内容将归类为「其他」分类")
                         },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                onDelete(item)
-                                deleteItem = null
-                            }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                        onConfirm = {
+                            onDelete(item)
+                            deleteItem = null
                         },
-                        dismissButton = {
-                            TextButton(onClick = { deleteItem = null }) { Text("取消") }
-                        },
+                        onDismiss = { deleteItem = null },
                     )
                 }
 

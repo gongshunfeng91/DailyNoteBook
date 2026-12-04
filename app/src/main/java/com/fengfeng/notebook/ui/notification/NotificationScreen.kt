@@ -57,7 +57,7 @@ import androidx.lifecycle.viewModelScope
 import com.fengfeng.notebook.data.db.NotificationDao
 import com.fengfeng.notebook.data.db.NotificationEvent
 import com.fengfeng.notebook.notification.NotificationService
-import com.fengfeng.notebook.ui.common.CenterMessage
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.EmptyState
 import com.fengfeng.notebook.ui.theme.StatusFailed
 import com.fengfeng.notebook.ui.theme.StatusSynced
@@ -216,7 +216,7 @@ fun NotificationScreen(
                 }
             }
 
-            CenterMessage(message = message, onDismiss = viewModel::clearMessage)
+            AppFeedback(message = message, onDismiss = viewModel::clearMessage)
         }
     }
 

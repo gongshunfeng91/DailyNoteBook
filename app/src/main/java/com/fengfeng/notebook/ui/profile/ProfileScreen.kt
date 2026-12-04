@@ -104,7 +104,7 @@ import com.fengfeng.notebook.sync.TableCheckResult
 import com.fengfeng.notebook.sync.TableChecker
 import com.fengfeng.notebook.ui.common.AiConfigFields
 import com.fengfeng.notebook.ui.common.BusyOverlay
-import com.fengfeng.notebook.ui.common.CenterMessage
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.KvRow
 import com.fengfeng.notebook.ui.common.SectionCard
 import com.fengfeng.notebook.ui.common.ZipPasswordAsker
@@ -720,7 +720,7 @@ fun ProfileScreen(
                     ProfilePage.ABOUT -> AboutPage()
                 }
 
-                CenterMessage(message = message, onDismiss = viewModel::clearMessage)
+                AppFeedback(message = message, onDismiss = viewModel::clearMessage)
             }
         }
 

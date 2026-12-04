@@ -338,9 +338,12 @@ fun FormDeleteConfirmDialog(
 ) {
     var deleteRemote by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.SemiBold) },
+    AppConfirmDialog(
+        title = title,
+        confirmLabel = "删除",
+        destructive = true,
+        onConfirm = { onConfirm(syncedToCloud && deleteRemote) },
+        onDismiss = onDismiss,
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -381,19 +384,17 @@ fun FormDeleteConfirmDialog(
                     )
                 }
                 Text(
-                    text = "不勾选时只删本地，飞书里这条仍然保留。",
+                    text = if (syncedToCloud) {
+                        "不勾选时只删本地，飞书里这条仍然保留。"
+                    } else {
+                        "这条记录没有云端副本，删除后本机不再保留。"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 48.dp),
                 )
             }
         },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(syncedToCloud && deleteRemote) }) {
-                Text("删除", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
 

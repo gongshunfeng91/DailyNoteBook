@@ -60,6 +60,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.fengfeng.notebook.data.db.OptionItem
+import com.fengfeng.notebook.ui.common.AppConfirmDialog
 import com.fengfeng.notebook.ui.common.SPORT_ICON_NAMES
 import com.fengfeng.notebook.ui.common.SportIcon
 import com.fengfeng.notebook.ui.theme.HeaderGreen
@@ -227,19 +228,14 @@ fun ExerciseTypeManageSheet(
                 }
 
                 deleteItem?.let { item ->
-                    AlertDialog(
-                        onDismissRequest = { deleteItem = null },
-                        title = { Text("删除类型") },
+                    AppConfirmDialog(
+                        title = "删除类型",
                         text = { Text("删除后，已有运动记录仍保留原类型名称") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                onDelete(item)
-                                deleteItem = null
-                            }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                        onConfirm = {
+                            onDelete(item)
+                            deleteItem = null
                         },
-                        dismissButton = {
-                            TextButton(onClick = { deleteItem = null }) { Text("取消") }
-                        },
+                        onDismiss = { deleteItem = null },
                     )
                 }
 

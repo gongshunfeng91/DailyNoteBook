@@ -71,7 +71,7 @@ import com.fengfeng.notebook.data.mail.MailProvider
 import com.fengfeng.notebook.notification.NotificationService
 import com.fengfeng.notebook.ui.common.AiConfigForm
 import com.fengfeng.notebook.ui.common.BusyOverlay
-import com.fengfeng.notebook.ui.common.CenterMessage
+import com.fengfeng.notebook.ui.common.AppFeedback
 import com.fengfeng.notebook.ui.common.FormTextField
 import com.fengfeng.notebook.ui.common.MailProviderDropdown
 import com.fengfeng.notebook.ui.common.PermissionHelper
@@ -419,7 +419,7 @@ fun GuideScreen(
                     }
                 }
             }
-            CenterMessage(
+            AppFeedback(
                 message = restoreMessage,
                 onDismiss = viewModel::dismissRestoreMessage,
             )
