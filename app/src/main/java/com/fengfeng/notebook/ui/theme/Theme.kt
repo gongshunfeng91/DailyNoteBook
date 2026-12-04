@@ -30,6 +30,13 @@ val BrandBlueDark = Color(0xFF059A4C)
 /** 头部绿色区（比主色浅一档） */
 val HeaderGreen = Color(0xFF3EB575)
 
+/** 深色模式下的头部绿：压暗、降饱和，避免整块荧光绿抢眼 */
+val HeaderGreenDeep = Color(0xFF1E5238)
+
+/** 深色模式下「入账」的琥珀头部 */
+val HeaderAmber = Color(0xFFD59A22)
+val HeaderAmberDeep = Color(0xFF6E4E12)
+
 val InkPrimary = Color(0xFF111827)
 val InkSecondary = Color(0xFF6B7280)
 val LineColor = Color(0xFFEDEFF2)

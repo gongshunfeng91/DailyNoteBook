@@ -83,6 +83,10 @@ import com.fengfeng.notebook.ui.common.startOfDay
 import com.fengfeng.notebook.ui.common.startOfMonth
 import com.fengfeng.notebook.ui.theme.AmountExpense
 import com.fengfeng.notebook.ui.theme.AmountNeutral
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.fengfeng.notebook.ui.theme.HeaderGreenDeep
+import com.fengfeng.notebook.ui.theme.HeaderAmber
+import com.fengfeng.notebook.ui.theme.HeaderAmberDeep
 import com.fengfeng.notebook.ui.theme.HeaderGreen
 import androidx.compose.ui.graphics.toArgb
 import com.fengfeng.notebook.ui.theme.AmountIncome
@@ -275,13 +279,17 @@ fun LedgerScreen(
 
     // 统计切到「入账」时，整页强调色切成琥珀色
     val incomeTint = tab == 1 && statsMode == 1
-    val headerColor = if (incomeTint) Color(0xFFD59A22) else HeaderGreen
+    val darkTheme = isSystemInDarkTheme()
+    val headerColor = when {
+        incomeTint && darkTheme -> HeaderAmberDeep
+        incomeTint -> HeaderAmber
+        darkTheme -> HeaderGreenDeep
+        else -> HeaderGreen
+    }
     val accentColor = if (incomeTint) AmountIncome else MaterialTheme.colorScheme.primary
 
-    LaunchedEffect(incomeTint) {
-        onStatusBarColor(
-            if (incomeTint) Color(0xFFD59A22).toArgb() else HeaderGreen.toArgb()
-        )
+    LaunchedEffect(headerColor) {
+        onStatusBarColor(headerColor.toArgb())
     }
 
     Scaffold(
