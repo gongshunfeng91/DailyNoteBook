@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,21 +76,31 @@ fun FengfengBottomBar(
     val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }
         .takeIf { it >= 0 } ?: 0
 
-    // 隐藏时整体下沉，但布局高度不变，内容不会跳动
-    val slide by animateDpAsState(
-        targetValue = if (hidden) 96.dp else 0.dp,
+    // 导航收起时连占位一起让出来，页面底部不会留白
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val barHeight = 64.dp
+    val totalHeight = barHeight + 8.dp + navBottom
+    val collapse by animateDpAsState(
+        targetValue = if (hidden) 0.dp else totalHeight,
         animationSpec = spring(stiffness = Motion.springStiffness),
-        label = "bar_slide",
+        label = "bar_collapse",
     )
+    val progress = if (totalHeight.value <= 0f) {
+        1f
+    } else {
+        (collapse.value / totalHeight.value).coerceIn(0f, 1f)
+    }
 
+    Box(modifier = modifier.fillMaxWidth().height(collapse)) {
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .align(Alignment.TopCenter)
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-            .height(64.dp)
-            .offset(y = slide)
-            .alpha(1f - (slide.value / 96f).coerceIn(0f, 1f)),
+            .height(barHeight)
+            .offset(y = barHeight * (1f - progress))
+            .alpha(progress),
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -176,5 +189,6 @@ fun FengfengBottomBar(
                 }
             }
         }
+    }
     }
 }
