@@ -68,7 +68,7 @@ private val ActionGreen = Color(0xFF07C160)
  * - 计时用等宽数字，声浪是对称圆头竖条。
  */
 @Composable
-fun VoiceRecordOverlay(dragX: Float) {
+fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
     val cancelActive = dragX <= -DragThreshold
     val transcribeActive = dragX >= DragThreshold
     val actionText = when {
@@ -105,7 +105,7 @@ fun VoiceRecordOverlay(dragX: Float) {
             Column(modifier = Modifier.padding(20.dp)) {
                 RecordingHeader(accent = accent)
                 Spacer(Modifier.height(16.dp))
-                Waveform(color = accent)
+                Waveform(color = accent, amplitude = amplitude)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = actionText,
@@ -180,7 +180,7 @@ private fun RecordingHeader(accent: Color) {
 
 /** 声浪：对称圆头竖条，中间高两侧低，随时间轻微起伏 */
 @Composable
-private fun Waveform(color: Color) {
+private fun Waveform(color: Color, amplitude: Float) {
     val transition = rememberInfiniteTransition(label = "wave")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -207,7 +207,8 @@ private fun Waveform(color: Color) {
                 val distance = abs(i - (count - 1) / 2f) / ((count - 1) / 2f).coerceAtLeast(1f)
                 val envelope = 1f - distance * 0.65f
                 val wave = 0.45f + 0.55f * abs(sin(phase + i * 0.42f))
-                val h = (10 + 26 * envelope * wave).dp.toPx()
+                val level = 0.35f + 0.65f * amplitude.coerceIn(0f, 1f)
+                val h = (8 + 40 * envelope * wave * level).dp.toPx()
                 drawLine(
                     color = color,
                     start = Offset(startX + i * gap, centerY - h / 2),

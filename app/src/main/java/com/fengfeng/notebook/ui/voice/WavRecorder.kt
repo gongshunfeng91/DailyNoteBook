@@ -15,6 +15,10 @@ class WavRecorder(private val context: Context) {
     private var output: File? = null
     @Volatile private var running = false
 
+    /** 最近一帧的音量（0~1），声浪用它做真实起伏 */
+    @Volatile var amplitude: Float = 0f
+        private set
+
     fun start(): File {
         stop()
         runCatching {
@@ -39,11 +43,31 @@ class WavRecorder(private val context: Context) {
                 out.write(ByteArray(44))
                 while (running) {
                     val read = rec.read(buffer, 0, buffer.size)
-                    if (read > 0) out.write(buffer, 0, read)
+                    if (read > 0) {
+                        out.write(buffer, 0, read)
+                        amplitude = rmsOf(buffer, read)
+                    }
                 }
             }
         }.also { it.start() }
         return file
+    }
+
+    /** PCM16 的均方根，压到 0~1，再做个平方让小声也不会太扁 */
+    private fun rmsOf(buffer: ByteArray, length: Int): Float {
+        var sum = 0.0
+        var count = 0
+        var i = 0
+        while (i + 1 < length) {
+            val sample = ((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)).toShort()
+            val normalized = sample / 32768.0
+            sum += normalized * normalized
+            count++
+            i += 2
+        }
+        if (count == 0) return 0f
+        val rms = kotlin.math.sqrt(sum / count)
+        return (rms * 4.0).coerceIn(0.0, 1.0).toFloat()
     }
 
     fun stop(): File? {

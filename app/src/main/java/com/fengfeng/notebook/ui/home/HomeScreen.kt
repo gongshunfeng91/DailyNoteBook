@@ -47,6 +47,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -430,11 +432,21 @@ fun HomeScreen(
 
     val context = LocalContext.current
     val recorder = remember { WavRecorder(context) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var recording by remember { mutableStateOf(false) }
+    var voiceAmplitude by remember { mutableFloatStateOf(0f) }
     var dragX by remember { mutableStateOf(0f) }
     var hasRecordPermission by remember {
         mutableStateOf(PermissionHelper.hasRecordAudio(context))
     }
+    LaunchedEffect(recording) {
+        while (recording) {
+            voiceAmplitude = recorder.amplitude
+            kotlinx.coroutines.delay(60)
+        }
+        if (!recording) voiceAmplitude = 0f
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -641,12 +653,21 @@ fun HomeScreen(
                                     } else {
                                         recording = true
                                         dragX = 0f
+                                        voiceAmplitude = 0f
                                         recorder.start()
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
                                 },
                                 onDrag = { dragX = it },
                                 onRelease = { action ->
                                     recording = false
+                                    haptics.performHapticFeedback(
+                                        if (action == ReleaseAction.CANCEL) {
+                                            HapticFeedbackType.LongPress
+                                        } else {
+                                            HapticFeedbackType.TextHandleMove
+                                        }
+                                    )
                                     val file = recorder.stop()
                                     if (file != null && action != ReleaseAction.CANCEL) {
                                         viewModel.handleVoice(file, action)
@@ -722,7 +743,7 @@ fun HomeScreen(
                 text = if (syncing) "正在同步…" else "正在识别并解析语音…",
             )
             if (recording) {
-                VoiceRecordOverlay(dragX = dragX)
+                VoiceRecordOverlay(dragX = dragX, amplitude = voiceAmplitude)
             }
             voiceText?.let { text ->
                 VoiceTextDialog(
