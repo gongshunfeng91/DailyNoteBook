@@ -10,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +94,8 @@ fun VoiceRecordOverlay(
         transcribeActive -> "松开手指，先编辑再发送"
         else -> "松开手指，直接发送"
     }
+    val discardProgress = ((-dragX) / DragThreshold).coerceIn(0f, 1f)
+    val editProgress = (dragX / DragThreshold).coerceIn(0f, 1f)
     val accent = when {
         cancelActive -> ActionRed
         transcribeActive -> ActionGreen
@@ -153,11 +157,13 @@ fun VoiceRecordOverlay(
                 } else {
                     RecordingHeader(accent = accent)
                     Spacer(Modifier.height(16.dp))
-                    if (liveText.isNotBlank()) {
-                        LiveText(text = liveText)
-                    } else {
-                        Waveform(color = accent, amplitude = amplitude)
-                    }
+                    RecordingArea(
+                        liveText = liveText,
+                        accent = accent,
+                        amplitude = amplitude,
+                        discardProgress = discardProgress,
+                        editProgress = editProgress,
+                    )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = actionText,
@@ -185,6 +191,111 @@ fun VoiceRecordOverlay(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 录音内容区：默认是实时文字或声浪；
+ * 往左拖 → 内容碎成粒子消散（表示即将丢弃）；
+ * 往右拖 → 底色变成可编辑的输入框样式。
+ */
+@Composable
+private fun RecordingArea(
+    liveText: String,
+    accent: Color,
+    amplitude: Float,
+    discardProgress: Float,
+    editProgress: Float,
+) {
+    val editable = editProgress > 0.15f
+    val background by animateColorAsState(
+        targetValue = if (editable) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(160),
+        label = "rec_area_bg",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (liveText.isNotBlank()) 120.dp else 56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(background)
+            .then(
+                if (editable) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+    ) {
+        val contentAlpha = (1f - discardProgress.coerceIn(0f, 1f)) *
+            if (liveText.isBlank()) {
+                (1f - editProgress).coerceAtLeast(0f)
+            } else {
+                1f
+            }
+        Box(modifier = Modifier.alpha(contentAlpha)) {
+            if (liveText.isNotBlank()) {
+                LiveText(text = liveText)
+            } else {
+                Waveform(color = accent, amplitude = amplitude)
+            }
+        }
+
+        // 没有实时文字时，用占位说明表达「松开就是输入框」
+        if (liveText.isBlank() && editProgress > 0.25f) {
+            Text(
+                text = "松开手指即可在这里编辑",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = editProgress),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(12.dp),
+            )
+        }
+
+        DissolveParticles(
+            progress = discardProgress,
+            color = accent,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/** 粒子消散：内容碎成小点向外飘散，透明度先升后降 */
+@Composable
+private fun DissolveParticles(progress: Float, color: Color, modifier: Modifier = Modifier) {
+    if (progress <= 0.02f) return
+    Canvas(modifier = modifier) {
+        val random = java.util.Random(7919L)
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val maxRadius = 2.4.dp.toPx()
+        val baseAlpha = progress.coerceIn(0f, 1f) * 0.92f
+        repeat(96) {
+            val x = random.nextFloat() * size.width
+            val y = random.nextFloat() * size.height
+            val dirX = (x - cx) / (size.width / 2f).coerceAtLeast(1f)
+            val dirY = (y - cy) / (size.height / 2f).coerceAtLeast(1f)
+            val distance = progress * (20f + 46f * random.nextFloat())
+            val radius = maxRadius * (0.5f + random.nextFloat()) * (1f - progress * 0.4f)
+            drawCircle(
+                color = color.copy(alpha = baseAlpha * 0.85f),
+                radius = radius,
+                center = Offset(
+                    x = x + dirX * distance,
+                    y = y + dirY * distance - progress * 8f,
+                ),
+            )
         }
     }
 }
