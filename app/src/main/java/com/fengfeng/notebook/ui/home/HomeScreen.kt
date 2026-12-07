@@ -107,7 +107,6 @@ import com.fengfeng.notebook.ui.theme.HeaderGreen
 import com.fengfeng.notebook.ui.theme.moduleHeaderColor
 import com.fengfeng.notebook.ui.voice.ReleaseAction
 import com.fengfeng.notebook.ui.voice.VoiceRecordOverlay
-import com.fengfeng.notebook.ui.voice.VoiceTextDialog
 import com.fengfeng.notebook.ui.voice.WavRecorder
 import com.fengfeng.notebook.ui.common.birthdayLabel
 import com.fengfeng.notebook.ui.common.daysUntilNextBirthday
@@ -435,10 +434,25 @@ fun HomeScreen(
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var recording by remember { mutableStateOf(false) }
     var voiceAmplitude by remember { mutableFloatStateOf(0f) }
+    var editingVoice by remember { mutableStateOf(false) }
+    var voiceEditText by remember { mutableStateOf("") }
     var dragX by remember { mutableStateOf(0f) }
     var hasRecordPermission by remember {
         mutableStateOf(PermissionHelper.hasRecordAudio(context))
     }
+    androidx.activity.compose.BackHandler(enabled = editingVoice) {
+        editingVoice = false
+        voiceEditText = ""
+    }
+
+    LaunchedEffect(voiceText) {
+        voiceText?.let {
+            voiceEditText = it
+            editingVoice = true
+            viewModel.dismissVoiceText()
+        }
+    }
+
     LaunchedEffect(recording) {
         while (recording) {
             voiceAmplitude = recorder.amplitude
@@ -742,14 +756,22 @@ fun HomeScreen(
                 active = syncing || voiceBusy,
                 text = if (syncing) "正在同步…" else "正在识别并解析语音…",
             )
-            if (recording) {
-                VoiceRecordOverlay(dragX = dragX, amplitude = voiceAmplitude)
-            }
-            voiceText?.let { text ->
-                VoiceTextDialog(
-                    initial = text,
-                    onDismiss = viewModel::dismissVoiceText,
-                    onSend = viewModel::submitVoiceText,
+            if (recording || editingVoice) {
+                VoiceRecordOverlay(
+                    dragX = if (editingVoice) 0f else dragX,
+                    amplitude = voiceAmplitude,
+                    editing = editingVoice,
+                    editText = voiceEditText,
+                    onEditTextChange = { voiceEditText = it },
+                    onSend = {
+                        viewModel.submitVoiceText(voiceEditText)
+                        editingVoice = false
+                        voiceEditText = ""
+                    },
+                    onCancel = {
+                        editingVoice = false
+                        voiceEditText = ""
+                    },
                 )
             }
             AppFeedback(message = message, onDismiss = viewModel::clearMessage)

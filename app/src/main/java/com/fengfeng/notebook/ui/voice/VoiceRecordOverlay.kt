@@ -19,15 +19,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,10 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,18 +68,24 @@ private val ActionRed = Color(0xFFE5484D)
 private val ActionGreen = Color(0xFF07C160)
 
 /**
- * 按住说话的录音 HUD。
+ * 按住说话的录音 HUD，同时承担「编辑后发送」。
  *
- * 设计要点：
- * - 从底部升起一块卡片，视线集中在一个地方，不再用悬浮圆圈；
- * - 卡片里依次是：录音计时、声浪、当前动作说明、两个可拖选的动作；
- * - 左右拖动时卡片轻微跟手位移，对应按钮填充高亮，松手生效；
- * - 计时用等宽数字，声浪是对称圆头竖条。
+ * 录音态：计时 + 声浪 + 动作说明 + 取消/编辑；
+ * 编辑态：[editing] 为 true 时，声浪原位换成文本域，右侧「编辑」变为「发送」，
+ * 并隐藏动作说明——以后接实时识别，直接把识别文字塞进同一个文本域即可。
  */
 @Composable
-fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
-    val cancelActive = dragX <= -DragThreshold
-    val transcribeActive = dragX >= DragThreshold
+fun VoiceRecordOverlay(
+    dragX: Float,
+    amplitude: Float = 0f,
+    editing: Boolean = false,
+    editText: String = "",
+    onEditTextChange: (String) -> Unit = {},
+    onSend: () -> Unit = {},
+    onCancel: () -> Unit = {},
+) {
+    val cancelActive = !editing && dragX <= -DragThreshold
+    val transcribeActive = !editing && dragX >= DragThreshold
     val actionText = when {
         cancelActive -> "松开手指，放弃这段录音"
         transcribeActive -> "松开手指，先编辑再发送"
@@ -86,6 +101,7 @@ fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.55f))
+            .imePadding()
             .clickable(enabled = true, onClick = {}),
     ) {
         Surface(
@@ -103,36 +119,120 @@ fun VoiceRecordOverlay(dragX: Float, amplitude: Float = 0f) {
             ),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                RecordingHeader(accent = accent)
-                Spacer(Modifier.height(16.dp))
-                Waveform(color = accent, amplitude = amplitude)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = actionText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionChip(
-                        icon = Icons.Outlined.Close,
-                        label = "取消",
-                        active = cancelActive,
-                        activeColor = ActionRed,
-                        modifier = Modifier.weight(1f),
+                if (editing) {
+                    EditHeader(length = editText.length)
+                    Spacer(Modifier.height(14.dp))
+                    EditField(text = editText, onTextChange = onEditTextChange)
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ActionChip(
+                            icon = Icons.Outlined.Close,
+                            label = "取消",
+                            active = false,
+                            activeColor = ActionRed,
+                            onClick = onCancel,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ActionChip(
+                            icon = Icons.Outlined.Send,
+                            label = "发送",
+                            active = false,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                            filled = true,
+                            enabled = editText.isNotBlank(),
+                            onClick = onSend,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    RecordingHeader(accent = accent)
+                    Spacer(Modifier.height(16.dp))
+                    Waveform(color = accent, amplitude = amplitude)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = actionText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
-                    ActionChip(
-                        icon = Icons.Outlined.Edit,
-                        label = "编辑",
-                        active = transcribeActive,
-                        activeColor = ActionGreen,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ActionChip(
+                            icon = Icons.Outlined.Close,
+                            label = "取消",
+                            active = cancelActive,
+                            activeColor = ActionRed,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ActionChip(
+                            icon = Icons.Outlined.Edit,
+                            label = "编辑",
+                            active = transcribeActive,
+                            activeColor = ActionGreen,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EditHeader(length: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "识别结果",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = "$length 字",
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun EditField(text: String, onTextChange: (String) -> Unit) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboard?.show()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 104.dp, max = 180.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(14.dp),
+    ) {
+        if (text.isEmpty()) {
+            Text(
+                text = "识别到的文字会出现在这里，可以直接改",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
+        }
+        BasicTextField(
+            value = text,
+            onValueChange = onTextChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+            textStyle = TextStyle(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        )
     }
 }
 
@@ -176,7 +276,7 @@ private fun RecordingHeader(accent: Color) {
     }
 }
 
-/** 声浪：对称圆头竖条，中间高两侧低，随时间轻微起伏 */
+/** 声浪：对称圆头竖条，中间高两侧低，随时间与真实音量起伏 */
 @Composable
 private fun Waveform(color: Color, amplitude: Float) {
     val transition = rememberInfiniteTransition(label = "wave")
@@ -201,11 +301,11 @@ private fun Waveform(color: Color, amplitude: Float) {
             val gap = 7.dp.toPx()
             val count = (size.width / gap).toInt().coerceAtMost(33)
             val startX = (size.width - (count - 1) * gap) / 2
+            val level = 0.35f + 0.65f * amplitude.coerceIn(0f, 1f)
             for (i in 0 until count) {
                 val distance = abs(i - (count - 1) / 2f) / ((count - 1) / 2f).coerceAtLeast(1f)
                 val envelope = 1f - distance * 0.65f
                 val wave = 0.45f + 0.55f * abs(sin(phase + i * 0.42f))
-                val level = 0.35f + 0.65f * amplitude.coerceIn(0f, 1f)
                 val h = (8 + 40 * envelope * wave * level).dp.toPx()
                 drawLine(
                     color = color,
@@ -226,21 +326,38 @@ private fun ActionChip(
     active: Boolean,
     activeColor: Color,
     modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
 ) {
     val container by animateColorAsState(
-        targetValue = if (active) activeColor else Color.Transparent,
+        targetValue = when {
+            filled && enabled -> activeColor
+            active -> activeColor
+            else -> Color.Transparent
+        },
         animationSpec = tween(140),
         label = "chip_container",
     )
-    val contentColor = if (active) Color.White else MaterialTheme.colorScheme.onSurface
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+        filled || active -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
     Surface(
-        modifier = modifier.height(48.dp),
+        modifier = modifier
+            .height(48.dp)
+            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(14.dp),
         color = container,
         border = BorderStroke(
             width = 1.dp,
-            color = if (active) activeColor else MaterialTheme.colorScheme.outlineVariant,
+            color = when {
+                filled -> Color.Transparent
+                active -> activeColor
+                else -> MaterialTheme.colorScheme.outlineVariant
+            },
         ),
     ) {
         Row(
