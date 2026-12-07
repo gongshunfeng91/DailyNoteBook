@@ -40,7 +40,7 @@ https://gitee.com/gongshunfeng91_0/fengfeng-note-book
 
 按天分卡片，每个卡片顶部是当天的支出 / 收入小计，底部按钮可以快速记一笔。左右可以按月切换，顶部还能按类型筛选。
 
-![记账明细](docs/APP截图和视频/2-记账明细.png)
+![记账明细](docs/APP截图和视频/2-记账明细.jpg)
 
 ### 3. 记一笔账
 
