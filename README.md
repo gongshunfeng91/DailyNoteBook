@@ -4,9 +4,12 @@
 
 数据只存在自己手机里，可以打包备份到自己邮箱，也可以同步到你自己的飞书多维表格——没有账号、没有云端服务器、没有广告。
 
-**下载：[锋锋记事簿 V1.0.0](https://gitee.com/gongshunfeng91_0/fengfeng-note-book/releases/tag/V1.0.0)** ｜ 项目地址：https://gitee.com/gongshunfeng91_0/fengfeng-note-book
+- **下载地址：**
+https://gitee.com/gongshunfeng91_0/fengfeng-note-book/releases
+- **项目地址：**
+https://gitee.com/gongshunfeng91_0/fengfeng-note-book
 
-![记账明细](docs/APP截图和视频/2-记账明细.png)
+![记账明细](docs/APP截图和视频/2-记账明细.jpg)
 
 ## 它能做什么
 
