@@ -118,7 +118,7 @@ fun MainScreen() {
             )
         }
 
-        // 最顶层状态栏遮罩：edge-to-edge 下盖住透明系统栏区域
+        // 状态栏底色：画在最上层；页面头部用同一颜色铺底，所以看不出分层
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -176,11 +176,14 @@ private fun MainTabs(
         }
     }
     val backStack by nav.currentBackStackEntryAsState()
+    val currentRouteForBar = backStack?.destination?.route
     val currentRoute = backStack?.destination?.route
     LaunchedEffect(currentRoute) { barHidden = false }
 
-    LaunchedEffect(currentRoute) {
-        if (currentRoute != "ledger") onStatusBarColor(defaultStatusBarColor)
+    LaunchedEffect(currentRouteForBar) {
+        if (currentRouteForBar != "ledger" && currentRouteForBar != "social") {
+            onStatusBarColor(defaultStatusBarColor)
+        }
     }
 
     RequestPermissionsOnce(appState)
