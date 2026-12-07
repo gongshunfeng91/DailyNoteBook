@@ -1,5 +1,6 @@
 package com.fengfeng.notebook.ui.voice
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -209,8 +210,9 @@ private fun RecordingArea(
     editProgress: Float,
 ) {
     val editable = editProgress > 0.15f
+    val highlightWave = editable && liveText.isBlank()
     val background by animateColorAsState(
-        targetValue = if (editable) {
+        targetValue = if (highlightWave) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
         } else {
             Color.Transparent
@@ -222,11 +224,11 @@ private fun RecordingArea(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (liveText.isNotBlank()) 120.dp else 56.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(background)
             .then(
-                if (editable) {
+                if (highlightWave) {
                     Modifier.border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
@@ -239,7 +241,7 @@ private fun RecordingArea(
     ) {
         Box(modifier = Modifier.alpha(1f - discardProgress.coerceIn(0f, 1f))) {
             if (liveText.isNotBlank()) {
-                LiveText(text = liveText)
+                LiveText(text = liveText, highlight = editable)
             } else {
                 Waveform(color = accent, amplitude = amplitude)
             }
@@ -248,7 +250,7 @@ private fun RecordingArea(
         DissolveParticles(
             progress = discardProgress,
             color = accent,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.matchParentSize(),
         )
     }
 }
@@ -295,7 +297,7 @@ private fun DissolveParticles(progress: Float, color: Color, modifier: Modifier 
 }
 
 @Composable
-private fun LiveText(text: String) {
+private fun LiveText(text: String, highlight: Boolean = false) {
     var shown by remember { mutableIntStateOf(0) }
     LaunchedEffect(text) {
         if (shown > text.length) shown = text.length
@@ -305,13 +307,33 @@ private fun LiveText(text: String) {
         }
     }
 
+    val textBackground by animateColorAsState(
+        targetValue = if (highlight) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        animationSpec = tween(160),
+        label = "live_text_bg",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp, max = 120.dp)
+            .animateContentSize()
             .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(14.dp),
+            .background(textBackground)
+            .then(
+                if (highlight) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
