@@ -567,6 +567,60 @@ class ProfileViewModel @Inject constructor(
     }
 }
 
+
+/** 编辑态底部动作：左「取消」文字按钮、右「保存」主按钮，两个页面共用 */
+@Composable
+private fun FormEditActions(
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    saveEnabled: Boolean = true,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onCancel) {
+            Text("取消", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.weight(1f))
+        Button(
+            onClick = onSave,
+            enabled = saveEnabled,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("保存")
+        }
+    }
+}
+
+/** 折叠态的「修改」入口：浅绿胶囊，和 AI 配置卡的编辑按钮同一套 */
+@Composable
+private fun EditPill(onClick: () -> Unit, label: String = "修改") {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Edit,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ProfileActionButton(
     text: String,
@@ -1214,35 +1268,22 @@ private fun MailBackupPage(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ProfileActionButton(
-                            text = "取消",
-                            icon = Icons.Outlined.Close,
-                            onClick = { editing = false },
-                            modifier = Modifier.weight(1f),
-                        )
-                        ProfileActionButton(
-                            text = "保存",
-                            icon = Icons.Outlined.Save,
-                            onClick = {
-                                onSave(
-                                    draftProvider,
-                                    draftHost,
-                                    draftPort.toIntOrNull() ?: 465,
-                                    if (draftPassword == "********") "" else draftPassword,
-                                    draftFrom,
-                                    draftTo,
-                                    draftZipPassword,
-                                )
-                                editing = false
-                            },
-                            enabled = canSave,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    FormEditActions(
+                        onCancel = { editing = false },
+                        onSave = {
+                            onSave(
+                                draftProvider,
+                                draftHost,
+                                draftPort.toIntOrNull() ?: 465,
+                                if (draftPassword == "********") "" else draftPassword,
+                                draftFrom,
+                                draftTo,
+                                draftZipPassword,
+                            )
+                            editing = false
+                        },
+                        saveEnabled = canSave,
+                    )
                 }
             } else {
                 Column {
@@ -1254,10 +1295,8 @@ private fun MailBackupPage(
                     KvRow("发件箱", from.ifBlank { "未配置" })
                     KvRow("收件箱", to.ifBlank { "未配置" })
                 }
-                ProfileActionButton(
-                    text = "修改",
-                    icon = Icons.Outlined.Edit,
-                    onClick = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                EditPill(onClick = {
                         draftProvider = provider
                         draftHost = host
                         draftPort = port.toString()
@@ -1269,6 +1308,7 @@ private fun MailBackupPage(
                         editing = true
                     },
                 )
+                }
             }
         }
 
@@ -1320,7 +1360,7 @@ private fun MailBackupPage(
                     modifier = Modifier.padding(16.dp),
                 )
             } else {
-                records.take(30).forEach { record ->
+                records.take(5).forEach { record ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1352,6 +1392,19 @@ private fun MailBackupPage(
                         )
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+                Text(
+                    text = "更多备份记录请前往邮箱查看",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
             }
         }
 
@@ -1452,34 +1505,21 @@ private fun FeishuConfigPage(
                         Spacer(Modifier.height(8.dp))
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ProfileActionButton(
-                            text = "取消",
-                            icon = Icons.Outlined.Close,
-                            onClick = { editing = false },
-                            modifier = Modifier.weight(1f),
-                        )
-                        ProfileActionButton(
-                            text = "保存",
-                            icon = Icons.Outlined.Save,
-                            onClick = {
-                                viewModel.saveFeishuConfig(
-                                    appId = draftAppId,
-                                    appSecret = if (draftSecret == "********") "" else draftSecret,
-                                    appToken = draftAppToken,
-                                    tables = draftTables,
-                                )
-                                editing = false
-                            },
-                            enabled = draftAppId.isNotBlank() &&
-                                draftAppToken.isNotBlank() &&
-                                (state.hasAppSecret || draftSecret.isNotBlank()),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    FormEditActions(
+                        onCancel = { editing = false },
+                        onSave = {
+                            viewModel.saveFeishuConfig(
+                                appId = draftAppId,
+                                appSecret = if (draftSecret == "********") "" else draftSecret,
+                                appToken = draftAppToken,
+                                tables = draftTables,
+                            )
+                            editing = false
+                        },
+                        saveEnabled = draftAppId.isNotBlank() &&
+                            draftAppToken.isNotBlank() &&
+                            (state.hasAppSecret || draftSecret.isNotBlank()),
+                    )
                 }
             } else {
                 Column {
@@ -1497,11 +1537,9 @@ private fun FeishuConfigPage(
         }
 
         if (!editing) {
-            ProfileActionButton(
-                text = "修改",
-                icon = Icons.Outlined.Edit,
-                onClick = { beginEdit() },
-            )
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                EditPill(onClick = beginEdit)
+            }
         }
 
         SectionCard("通知") {
