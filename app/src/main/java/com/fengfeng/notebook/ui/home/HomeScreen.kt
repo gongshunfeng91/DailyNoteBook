@@ -258,6 +258,45 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private var streamSession: com.fengfeng.notebook.data.ai.AsrStreamSession? = null
+    val liveText = MutableStateFlow("")
+
+    /** 开始录音时调用：仅流式模式才连服务端 */
+    fun startStreaming() {
+        liveText.value = ""
+        viewModelScope.launch {
+            val cfg = config.aiConfigNow()
+            if (cfg.asrMode != com.fengfeng.notebook.data.ai.AsrMode.STREAM.name) return@launch
+            if (cfg.asrApiKey.isBlank()) return@launch
+            streamSession = asrClient.openStream(cfg) { text -> liveText.value = text }
+        }
+    }
+
+    fun feedStream(bytes: ByteArray) {
+        streamSession?.feed(bytes)
+    }
+
+    fun cancelStreaming() {
+        streamSession?.cancel()
+        streamSession = null
+        liveText.value = ""
+    }
+
+    /** 收尾并等最多 1.5 秒拿最终文本 */
+    private suspend fun awaitStreamText(): String? {
+        val session = streamSession ?: return null
+        streamSession = null
+        session.finish()
+        val text = withTimeoutOrNull(1500) {
+            while (session.finalText.isBlank() && session.error == null) {
+                kotlinx.coroutines.delay(80)
+            }
+            session.finalText.ifBlank { session.latestText }
+        } ?: session.latestText
+        liveText.value = ""
+        return text.takeIf { it.isNotBlank() }
+    }
+
     fun handleVoice(audio: File, action: ReleaseAction) {
         if (action == ReleaseAction.CANCEL) return
         viewModelScope.launch {
@@ -266,6 +305,12 @@ class HomeViewModel @Inject constructor(
                 val cfg = config.aiConfigNow()
                 if (cfg.asrApiKey.isBlank() || cfg.llmApiKey.isBlank() || cfg.modelId.isBlank()) {
                     reportFailure("请先在「我的 → AI配置」中填写语音识别和模型配置")
+                    return@launch
+                }
+                val streamed = awaitStreamText()
+                if (streamed != null) {
+                    if (action == ReleaseAction.TRANSCRIBE) _voiceText.value = streamed
+                    else parseAndApply(streamed, cfg)
                     return@launch
                 }
                 val recognized = asrClient.recognize(audio, cfg)
@@ -423,6 +468,7 @@ fun HomeScreen(
     val syncing by viewModel.syncing.collectAsState()
     val unreadCount by viewModel.unreadCount.collectAsState()
     val message by viewModel.message.collectAsState()
+    val liveText by viewModel.liveText.collectAsState()
     val voiceBusy by viewModel.voiceBusy.collectAsState()
     val voiceText by viewModel.voiceText.collectAsState()
     val voiceTarget by viewModel.voiceTarget.collectAsState()
@@ -668,6 +714,8 @@ fun HomeScreen(
                                         recording = true
                                         dragX = 0f
                                         voiceAmplitude = 0f
+                                        viewModel.startStreaming()
+                                        recorder.onChunk = { chunk -> viewModel.feedStream(chunk) }
                                         recorder.start()
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
@@ -682,6 +730,8 @@ fun HomeScreen(
                                             HapticFeedbackType.TextHandleMove
                                         }
                                     )
+                                    recorder.onChunk = null
+                                    if (action == ReleaseAction.CANCEL) viewModel.cancelStreaming()
                                     val file = recorder.stop()
                                     if (file != null && action != ReleaseAction.CANCEL) {
                                         viewModel.handleVoice(file, action)
@@ -760,6 +810,7 @@ fun HomeScreen(
                 VoiceRecordOverlay(
                     dragX = if (editingVoice) 0f else dragX,
                     amplitude = voiceAmplitude,
+                    liveText = if (editingVoice) "" else liveText,
                     editing = editingVoice,
                     editText = voiceEditText,
                     onEditTextChange = { voiceEditText = it },

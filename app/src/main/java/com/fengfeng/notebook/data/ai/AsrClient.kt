@@ -28,6 +28,45 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 
+/**
+ * 实时识别会话：录音过程中把 PCM 分片喂进来，服务端持续回增量文本。
+ */
+class AsrStreamSession internal constructor() {
+    private var socket: WebSocket? = null
+    @Volatile var latestText: String = ""
+        private set
+    @Volatile var finalText: String = ""
+        private set
+    @Volatile var error: String? = null
+        internal set
+    @Volatile private var closed = false
+
+    internal fun attach(webSocket: WebSocket) {
+        socket = webSocket
+    }
+
+    internal fun update(text: String, isLast: Boolean) {
+        if (text.isNotBlank()) latestText = text
+        if (isLast && latestText.isNotBlank()) finalText = latestText
+    }
+
+    fun feed(pcm: ByteArray) {
+        if (closed) return
+        socket?.send(AsrProtocol.audioFrame(pcm))
+    }
+
+    fun finish() {
+        if (closed) return
+        closed = true
+        socket?.send(AsrProtocol.lastFrame())
+    }
+
+    fun cancel() {
+        closed = true
+        runCatching { socket?.close(1000, "cancel") }
+    }
+}
+
 @Singleton
 class AsrClient @Inject constructor() {
 
@@ -48,6 +87,59 @@ class AsrClient @Inject constructor() {
                 IllegalStateException("不支持的 ASR 端点协议：${config.asrEndpoint}"),
             )
         }
+    }
+
+    /** 打开实时识别会话；只负责连上并把增量文本回调出去 */
+    fun openStream(config: AiConfig, onUpdate: (String) -> Unit): AsrStreamSession {
+        val session = AsrStreamSession()
+        if (config.asrApiKey.isBlank()) {
+            session.error = "请先配置语音识别 API Key"
+            return session
+        }
+        val http = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+        val request = Request.Builder()
+            .url(config.asrEndpoint)
+            .header("X-Api-Key", config.asrApiKey)
+            .header("X-Api-Resource-Id", config.asrResourceId)
+            .build()
+
+        val listener = object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                Log.d(TAG, "ASR stream open")
+                webSocket.send(
+                    AsrProtocol.fullRequest(
+                        AsrProtocol.buildRequestJson(config.asrResourceId, enableNonstream = true),
+                    )
+                )
+            }
+
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                val parsed = AsrProtocol.parseResponse(bytes) ?: return
+                if (parsed.code != 0 && parsed.message.isNotBlank()) {
+                    session.error = parsed.message
+                    Log.w(TAG, "ASR stream error: ${parsed.message}")
+                    return
+                }
+                session.update(parsed.text, parsed.isLast)
+                if (parsed.text.isNotBlank()) onUpdate(parsed.text)
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                session.error = t.message ?: "实时识别连接失败"
+                Log.w(TAG, "ASR stream failure: ${t.message}", t)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                session.update(session.latestText, true)
+                webSocket.close(1000, null)
+            }
+        }
+        session.attach(http.newWebSocket(request, listener))
+        return session
     }
 
     suspend fun test(audio: File, config: AiConfig): Result<String> = recognize(audio, config)

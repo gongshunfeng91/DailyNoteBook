@@ -42,6 +42,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.fengfeng.notebook.data.ai.defaultAsrEndpoint
+import com.fengfeng.notebook.data.ai.defaultAsrResourceId
+import com.fengfeng.notebook.data.ai.defaultLlmModel
 import com.fengfeng.notebook.data.ai.AiConfig
 import com.fengfeng.notebook.data.ai.AsrMode
 import com.fengfeng.notebook.data.ai.LlmPlatform
@@ -274,13 +277,22 @@ fun AiConfigForm(
             options = AsrMode.entries.map { it.name to it.label },
             expanded = asrModeExpanded,
             onExpandChange = { asrModeExpanded = it },
-            onSelect = { onChange(config.copy(asrMode = it.first)) },
+            onSelect = { value ->
+                // 模式决定默认地址与资源，用户只填 API Key
+                onChange(
+                    config.copy(
+                        asrMode = value.first,
+                        asrEndpoint = defaultAsrEndpoint(value.first),
+                        asrResourceId = defaultAsrResourceId(value.first),
+                    )
+                )
+            },
         )
-        Spacer(Modifier.height(8.dp))
-        FormTextField(
-            label = "ASR 地址",
-            value = config.asrEndpoint,
-            onValueChange = { onChange(config.copy(asrEndpoint = it.trim())) },
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "地址已按模式自动填好：${config.asrEndpoint}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
@@ -290,12 +302,6 @@ fun AiConfigForm(
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
-        FormTextField(
-            label = "ASR Resource ID",
-            value = config.asrResourceId,
-            onValueChange = { onChange(config.copy(asrResourceId = it.trim())) },
         )
         Spacer(Modifier.height(8.dp))
         HoldToTalkButton(onRecorded = onTestAsr, enabled = asrReady)
@@ -316,6 +322,8 @@ fun AiConfigForm(
                     config.copy(
                         llmPlatform = value.first,
                         llmBaseUrl = baseUrl ?: config.llmBaseUrl,
+                        modelId = defaultLlmModel(value.first)
+                            .ifBlank { config.modelId },
                     )
                 )
             },

@@ -78,6 +78,7 @@ private val ActionGreen = Color(0xFF07C160)
 fun VoiceRecordOverlay(
     dragX: Float,
     amplitude: Float = 0f,
+    liveText: String = "",
     editing: Boolean = false,
     editText: String = "",
     onEditTextChange: (String) -> Unit = {},
@@ -152,7 +153,11 @@ fun VoiceRecordOverlay(
                 } else {
                     RecordingHeader(accent = accent)
                     Spacer(Modifier.height(16.dp))
-                    Waveform(color = accent, amplitude = amplitude)
+                    if (liveText.isNotBlank()) {
+                        LiveText(text = liveText)
+                    } else {
+                        Waveform(color = accent, amplitude = amplitude)
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = actionText,
@@ -181,6 +186,27 @@ fun VoiceRecordOverlay(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LiveText(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp, max = 120.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(14.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 4,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 

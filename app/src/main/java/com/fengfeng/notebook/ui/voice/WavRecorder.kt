@@ -19,6 +19,9 @@ class WavRecorder(private val context: Context) {
     @Volatile var amplitude: Float = 0f
         private set
 
+    /** 实时识别用：每读一段 PCM 回调一次 */
+    @Volatile var onChunk: ((ByteArray) -> Unit)? = null
+
     fun start(): File {
         stop()
         runCatching {
@@ -46,6 +49,7 @@ class WavRecorder(private val context: Context) {
                     if (read > 0) {
                         out.write(buffer, 0, read)
                         amplitude = rmsOf(buffer, read)
+                        onChunk?.invoke(buffer.copyOf(read))
                     }
                 }
             }

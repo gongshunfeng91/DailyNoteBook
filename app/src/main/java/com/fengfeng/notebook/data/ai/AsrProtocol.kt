@@ -38,7 +38,7 @@ object AsrProtocol {
 
     // ───────── WebSocket 未压缩 JSON + raw PCM ─────────
 
-    fun buildRequestJson(resourceId: String): JsonObject = buildJsonObject {
+    fun buildRequestJson(resourceId: String, enableNonstream: Boolean = false): JsonObject = buildJsonObject {
         putJsonObject("user") {
             put("uid", "demo_uid")
         }
@@ -56,6 +56,7 @@ object AsrProtocol {
             put("enable_punc", true)
             put("enable_ddc", true)
             put("show_utterances", true)
+            put("enable_nonstream", enableNonstream)
             put("resource_id", resourceId)
         }
     }

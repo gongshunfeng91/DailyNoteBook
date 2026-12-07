@@ -47,7 +47,7 @@ data class ConfigSnapshot(
     val aiLlmPlatform: String = "VOLC",
     val aiLlmBaseUrl: String = "https://ark.cn-beijing.volces.com/api/v3",
     val aiLlmApiKey: String = "",
-    val aiModelId: String = "",
+    val aiModelId: String = com.fengfeng.notebook.data.ai.DEFAULT_VOLC_MODEL,
     val aiThinkingEnabled: Boolean = false,
     val aiStepDone: Boolean = false,
 )
