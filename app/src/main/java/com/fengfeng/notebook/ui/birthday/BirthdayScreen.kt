@@ -1048,15 +1048,19 @@ private fun BirthdayListRow(
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = buildString {
-                        append("生日 ")
-                        append(if (entry.birthDate != 0L) fullDateLabel(entry.birthDate) else "—")
-                        entry.thisYearSolar?.let {
-                            append("  ·  今年 ")
-                            append(fullDateLabel(it).drop(5))
-                        }
+                    text = "出生日期 " + if (entry.birthDate != 0L) {
+                        fullDateLabel(entry.birthDate)
+                    } else {
+                        "—"
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "今年生日 " + (entry.thisYearSolar?.let(::fullDateLabel) ?: "待换算"),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1066,6 +1070,15 @@ private fun BirthdayListRow(
             Spacer(Modifier.width(12.dp))
 
             Column(horizontalAlignment = Alignment.End) {
+                // 重点是这个即将到来的生日是「多少岁」，不是当前年龄
+                Text(
+                    text = "距离 " + (entry.age?.let { "${it + 1}" } ?: "—") + " 岁",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(1.dp))
                 if (days == Int.MAX_VALUE) {
                     Text(
                         text = "待换算",
@@ -1101,16 +1114,6 @@ private fun BirthdayListRow(
                             modifier = Modifier.padding(bottom = 2.dp),
                         )
                     }
-                }
-                entry.age?.let {
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        text = "今年 ${it + 1} 岁",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
