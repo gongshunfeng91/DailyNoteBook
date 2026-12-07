@@ -381,8 +381,10 @@ class ConfigRepository(
     val aiConfig: Flow<AiConfig> = context.configDataStore.data.map { prefs ->
         AiConfig(
             asrMode = prefs[Keys.AI_ASR_MODE] ?: "NONSTREAM",
-            asrEndpoint = prefs[Keys.AI_ASR_ENDPOINT]
-                ?: "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_nostream",
+            asrEndpoint = normalAsrEndpoint(
+                prefs[Keys.AI_ASR_MODE] ?: "NONSTREAM",
+                prefs[Keys.AI_ASR_ENDPOINT],
+            ),
             asrApiKey = secureStore.decrypt(prefs[Keys.AI_ASR_API_KEY_ENC]),
             asrResourceId = prefs[Keys.AI_ASR_RESOURCE_ID] ?: "volc.seedasr.sauc.duration",
             llmPlatform = prefs[Keys.AI_LLM_PLATFORM] ?: "VOLC",
@@ -406,10 +408,19 @@ class ConfigRepository(
 
     suspend fun aiConfigNow(): AiConfig = aiConfig.first()
 
+    /** 历史版本存过 https 的 flash 地址，统一迁移成当前模式的 wss 地址 */
+    private fun normalAsrEndpoint(mode: String, stored: String?): String {
+        if (stored.isNullOrBlank()) return com.fengfeng.notebook.data.ai.defaultAsrEndpoint(mode)
+        if (!stored.startsWith("ws", ignoreCase = true)) {
+            return com.fengfeng.notebook.data.ai.defaultAsrEndpoint(mode)
+        }
+        return stored
+    }
+
     suspend fun saveAiConfig(config: AiConfig) {
         context.configDataStore.edit { prefs ->
             prefs[Keys.AI_ASR_MODE] = config.asrMode
-            prefs[Keys.AI_ASR_ENDPOINT] = config.asrEndpoint
+            prefs[Keys.AI_ASR_ENDPOINT] = normalAsrEndpoint(config.asrMode, config.asrEndpoint)
             prefs[Keys.AI_ASR_API_KEY_ENC] = secureStore.encrypt(config.asrApiKey)
             prefs[Keys.AI_ASR_RESOURCE_ID] = config.asrResourceId
             prefs[Keys.AI_LLM_PLATFORM] = config.llmPlatform

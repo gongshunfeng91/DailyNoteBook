@@ -120,15 +120,17 @@ fun AiConfigFields(
                     options = AsrMode.entries.map { it.name to it.label },
                     expanded = asrModeExpanded,
                     onExpandChange = { asrModeExpanded = it },
-                    onSelect = { asrMode = it.first },
+                    onSelect = { value ->
+                        asrMode = value.first
+                        asrEndpoint = defaultAsrEndpoint(value.first)
+                        asrResourceId = defaultAsrResourceId(value.first)
+                    },
                 )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = asrEndpoint,
-                    onValueChange = { asrEndpoint = it.trim() },
-                    label = { Text("ASR 地址") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "地址随模式自动切换：$asrEndpoint",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -137,14 +139,6 @@ fun AiConfigFields(
                     label = { Text("ASR API Key") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = asrResourceId,
-                    onValueChange = { asrResourceId = it.trim() },
-                    label = { Text("ASR Resource ID") },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
@@ -199,7 +193,10 @@ fun AiConfigFields(
                         llmPlatform = value.first
                         LlmPlatform.entries.firstOrNull { it.name == value.first }
                             ?.takeIf { it != LlmPlatform.CUSTOM }
-                            ?.let { llmBaseUrl = it.baseUrl }
+                            ?.let { platform ->
+                                llmBaseUrl = platform.baseUrl
+                                modelId = defaultLlmModel(platform.name).ifBlank { modelId }
+                            }
                     },
                 )
                 Spacer(Modifier.height(8.dp))
