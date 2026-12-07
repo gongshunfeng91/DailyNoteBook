@@ -107,7 +107,12 @@ fun VoiceRecordOverlay(
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 20.dp, vertical = 92.dp)
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = if (editing) 40.dp else 92.dp,
+                    bottom = if (editing) 16.dp else 92.dp,
+                )
                 .fillMaxWidth()
                 .offset(x = (dragX * 0.12f).dp.coerceIn((-14).dp, 14.dp)),
             shape = RoundedCornerShape(24.dp),
