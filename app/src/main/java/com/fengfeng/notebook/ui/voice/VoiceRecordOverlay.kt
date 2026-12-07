@@ -237,30 +237,12 @@ private fun RecordingArea(
                 }
             ),
     ) {
-        val contentAlpha = (1f - discardProgress.coerceIn(0f, 1f)) *
-            if (liveText.isBlank()) {
-                (1f - editProgress).coerceAtLeast(0f)
-            } else {
-                1f
-            }
-        Box(modifier = Modifier.alpha(contentAlpha)) {
+        Box(modifier = Modifier.alpha(1f - discardProgress.coerceIn(0f, 1f))) {
             if (liveText.isNotBlank()) {
                 LiveText(text = liveText)
             } else {
                 Waveform(color = accent, amplitude = amplitude)
             }
-        }
-
-        // 没有实时文字时，用占位说明表达「松开就是输入框」
-        if (liveText.isBlank() && editProgress > 0.25f) {
-            Text(
-                text = "松开手指即可在这里编辑",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = editProgress),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(12.dp),
-            )
         }
 
         DissolveParticles(
@@ -275,25 +257,37 @@ private fun RecordingArea(
 @Composable
 private fun DissolveParticles(progress: Float, color: Color, modifier: Modifier = Modifier) {
     if (progress <= 0.02f) return
+    // 持续相位：粒子不仅随拖动散开，还会自己飘动、闪烁
+    val transition = rememberInfiniteTransition(label = "particles")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+        label = "particle_phase",
+    )
+
     Canvas(modifier = modifier) {
         val random = java.util.Random(7919L)
         val cx = size.width / 2f
         val cy = size.height / 2f
         val maxRadius = 2.4.dp.toPx()
-        val baseAlpha = progress.coerceIn(0f, 1f) * 0.92f
-        repeat(96) {
+        val baseAlpha = progress.coerceIn(0f, 1f)
+        repeat(96) { index ->
             val x = random.nextFloat() * size.width
             val y = random.nextFloat() * size.height
+            val speed = 0.6f + random.nextFloat()
             val dirX = (x - cx) / (size.width / 2f).coerceAtLeast(1f)
             val dirY = (y - cy) / (size.height / 2f).coerceAtLeast(1f)
             val distance = progress * (20f + 46f * random.nextFloat())
-            val radius = maxRadius * (0.5f + random.nextFloat()) * (1f - progress * 0.4f)
+            val wobble = sin(phase * speed + index * 0.7f) * 4f
+            val lift = kotlin.math.cos(phase * speed * 0.8f + index) * 3f
+            val pulse = 0.55f + 0.45f * kotlin.math.sin(phase + index * 0.9f)
             drawCircle(
-                color = color.copy(alpha = baseAlpha * 0.85f),
-                radius = radius,
+                color = color.copy(alpha = (baseAlpha * pulse * 0.9f).coerceIn(0f, 1f)),
+                radius = maxRadius * (0.5f + random.nextFloat()) * (1f - progress * 0.4f),
                 center = Offset(
-                    x = x + dirX * distance,
-                    y = y + dirY * distance - progress * 8f,
+                    x = x + dirX * distance + wobble,
+                    y = y + dirY * distance - progress * 8f + lift,
                 ),
             )
         }
@@ -302,6 +296,15 @@ private fun DissolveParticles(progress: Float, color: Color, modifier: Modifier 
 
 @Composable
 private fun LiveText(text: String) {
+    var shown by remember { mutableIntStateOf(0) }
+    LaunchedEffect(text) {
+        if (shown > text.length) shown = text.length
+        while (shown < text.length) {
+            kotlinx.coroutines.delay(28)
+            shown++
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -312,7 +315,7 @@ private fun LiveText(text: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = text,
+            text = text.take(if (shown == 0 && text.isNotEmpty()) 1 else shown),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 4,
