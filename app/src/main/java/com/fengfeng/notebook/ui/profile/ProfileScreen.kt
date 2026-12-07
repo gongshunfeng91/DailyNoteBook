@@ -5,6 +5,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -696,6 +701,8 @@ fun ProfileScreen(
                     ProfilePage.MAIN -> ProfileMain(
                         state = state,
                         tables = tables,
+                        aiConfig = aiConfig,
+                        mailProvider = mailProvider,
                         viewModel = viewModel,
                         activity = activity,
                         onShowLogout = { showLogout = true },
@@ -863,6 +870,8 @@ fun ProfileScreen(
 private fun ProfileMain(
     state: ProfileState,
     tables: List<Pair<NoteTable, String>>,
+    aiConfig: com.fengfeng.notebook.data.ai.AiConfig,
+    mailProvider: String,
     viewModel: ProfileViewModel,
     activity: Activity?,
     onShowLogout: () -> Unit,
@@ -908,26 +917,53 @@ private fun ProfileMain(
             }
         }
 
-        SettingsEntry(
-            title = "飞书配置",
-            icon = Icons.Outlined.Settings,
-            onClick = { onOpenPage(ProfilePage.FEISHU) },
+        Text(
+            text = "设置",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
         )
-        SettingsEntry(
-            title = "AI配置",
-            icon = Icons.Outlined.Mic,
-            onClick = { onOpenPage(ProfilePage.AI) },
-        )
-        SettingsEntry(
-            title = "邮箱备份",
-            icon = Icons.Outlined.Mail,
-            onClick = { onOpenPage(ProfilePage.MAIL) },
-        )
-        SettingsEntry(
-            title = "关于",
-            icon = Icons.Outlined.FactCheck,
-            onClick = { onOpenPage(ProfilePage.ABOUT) },
-        )
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column {
+                SettingRow(
+                    title = "飞书配置",
+                    subtitle = if (state.appId.isNotBlank()) "已配置 · App ID ****${state.appId.takeLast(4)}" else "未配置",
+                    icon = Icons.Outlined.Cloud,
+                    onClick = { onOpenPage(ProfilePage.FEISHU) },
+                )
+                SettingDivider()
+                SettingRow(
+                    title = "AI 配置",
+                    subtitle = when {
+                        aiConfig.asrApiKey.isBlank() && aiConfig.llmApiKey.isBlank() -> "未配置"
+                        aiConfig.modelId.isBlank() -> "语音识别已配置 · 未选模型"
+                        else -> "语音识别已配置 · ${aiConfig.modelId}"
+                    },
+                    icon = Icons.Outlined.AutoAwesome,
+                    onClick = { onOpenPage(ProfilePage.AI) },
+                )
+                SettingDivider()
+                SettingRow(
+                    title = "邮箱备份",
+                    subtitle = if (mailProvider.isNotBlank()) "$mailProvider · 已配置" else "未配置",
+                    icon = Icons.Outlined.Mail,
+                    onClick = { onOpenPage(ProfilePage.MAIL) },
+                )
+                SettingDivider()
+                SettingRow(
+                    title = "关于",
+                    subtitle = "版本、开源许可",
+                    icon = Icons.Outlined.Info,
+                    onClick = { onOpenPage(ProfilePage.ABOUT) },
+                )
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
 
@@ -958,47 +994,73 @@ private fun ProfileMain(
 }
 
 @Composable
-private fun SettingsEntry(title: String, icon: ImageVector, onClick: () -> Unit) {
+private fun SettingRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
     val interaction = remember {
         androidx.compose.foundation.interaction.MutableInteractionSource()
     }
-    Surface(
-        onClick = onClick,
-        interactionSource = interaction,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pressFeedback(interaction),
+            .pressFeedback(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .size(36.dp)
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    RoundedCornerShape(11.dp),
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
+                modifier = Modifier.size(19.dp),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        )
     }
 }
 
+@Composable
+private fun SettingDivider() {
+    Box(
+        modifier = Modifier
+            .padding(start = 64.dp, end = 16.dp)
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant),
+    )
+}
 @Composable
 private fun MailBackupPage(
     provider: String,

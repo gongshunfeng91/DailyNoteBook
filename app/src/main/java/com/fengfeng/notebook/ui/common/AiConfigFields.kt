@@ -10,6 +10,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -109,6 +112,7 @@ fun AiConfigFields(
                         asrResourceId = asrResourceId,
                     )
                 )
+                asrEditing = false
             },
             saveLabel = saveLabel,
         ) {
@@ -178,6 +182,7 @@ fun AiConfigFields(
                         thinkingEnabled = thinking,
                     )
                 )
+                llmEditing = false
             },
             saveLabel = saveLabel,
         ) {
@@ -381,12 +386,16 @@ private fun AiConfigCard(
     content: @Composable () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .animateContentSize()
+                .padding(16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
@@ -394,25 +403,47 @@ private fun AiConfigCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (!editing) {
-                    TextButton(onClick = onEdit) { Text("编辑") }
+                    Surface(
+                        onClick = onEdit,
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "编辑",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             content()
             if (editing) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(
-                        onClick = onCancel,
-                        border = appOutlinedButtonBorder(),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("取消")
+                    TextButton(onClick = onCancel) {
+                        Text("取消", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Button(onClick = onSave, modifier = Modifier.weight(1f)) {
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = onSave,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
                         Text(saveLabel)
                     }
                 }
