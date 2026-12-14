@@ -258,6 +258,8 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
     val mailAutoBackup: StateFlow<Boolean> = config.mailAutoBackup
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val mailBackupFreq: StateFlow<String> = config.mailBackupFrequency
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "DAILY")
     val aiConfig: StateFlow<AiConfig> = config.aiConfig
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiConfig())
     val mailRecords: StateFlow<List<MailBackupRecord>> = mailDao.observeAll()
@@ -361,6 +363,17 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             config.setMailAutoBackup(enabled)
             _message.value = if (enabled) "已开启自动备份" else "已关闭自动备份"
+        }
+    }
+
+    fun setMailBackupFrequency(freq: String) {
+        viewModelScope.launch {
+            config.setMailBackupFrequency(freq)
+            _message.value = when (freq) {
+                "WEEKLY" -> "已改为每周备份"
+                "MONTHLY" -> "已改为每月备份"
+                else -> "已改为每天备份"
+            }
         }
     }
 
@@ -697,6 +710,7 @@ fun ProfileScreen(
     val mailRecords by viewModel.mailRecords.collectAsState()
     val mailSending by viewModel.mailSending.collectAsState()
     val mailAutoBackup by viewModel.mailAutoBackup.collectAsState()
+    val mailBackupFreq by viewModel.mailBackupFreq.collectAsState()
     val restoring by viewModel.restoring.collectAsState()
     val zipPromptVisible by viewModel.zipPromptVisible.collectAsState()
     val aiConfig by viewModel.aiConfig.collectAsState()
@@ -780,6 +794,7 @@ fun ProfileScreen(
                         from = mailFrom,
                         to = mailTo,
                         autoBackup = mailAutoBackup,
+                        backupFreq = mailBackupFreq,
                         notifyOnSuccess = state.notifyOnSuccess,
                         notifyOnError = state.notifyOnError,
                         records = mailRecords,
@@ -787,6 +802,7 @@ fun ProfileScreen(
                         onSave = viewModel::saveMailConfig,
                         onSendNow = viewModel::sendMailBackupNow,
                         onAutoBackupChange = viewModel::setMailAutoBackup,
+                        onBackupFreqChange = viewModel::setMailBackupFrequency,
                         onNotifySuccess = viewModel::setNotifyOnSuccess,
                         onNotifyError = viewModel::setNotifyOnError,
                         onRestore = viewModel::restoreDatabase,
@@ -1125,6 +1141,7 @@ private fun MailBackupPage(
     from: String,
     to: String,
     autoBackup: Boolean,
+    backupFreq: String,
     notifyOnSuccess: Boolean,
     notifyOnError: Boolean,
     records: List<MailBackupRecord>,
@@ -1132,6 +1149,7 @@ private fun MailBackupPage(
     onSave: (String, String, Int, String, String, String, String) -> Unit,
     onSendNow: () -> Unit,
     onAutoBackupChange: (Boolean) -> Unit,
+    onBackupFreqChange: (String) -> Unit,
     onNotifySuccess: (Boolean) -> Unit,
     onNotifyError: (Boolean) -> Unit,
     onRestore: (Uri) -> Unit,
@@ -1329,17 +1347,64 @@ private fun MailBackupPage(
 
         SectionCard("自动备份") {
             SwitchRow(
-                title = "自动同步",
-                subtitle = "每天打开 App 时自动备份一次",
+                title = "自动备份",
+                subtitle = when (backupFreq) {
+                    "WEEKLY" -> "打开 App 时检查，每周备份一次"
+                    "MONTHLY" -> "打开 App 时检查，每月备份一次"
+                    else -> "打开 App 时检查，每天备份一次"
+                },
                 checked = autoBackup,
                 onCheckedChange = onAutoBackupChange,
             )
-            Text(
-                "当天已成功备份则不会重复发送。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            if (autoBackup) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        "DAILY" to "每天",
+                        "WEEKLY" to "每周",
+                        "MONTHLY" to "每月",
+                    ).forEach { (key, label) ->
+                        val selected = backupFreq == key
+                        Surface(
+                            onClick = { onBackupFreqChange(key) },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "到期后才发信，其余时间打开 App 不会重复备份。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            } else {
+                Text(
+                    text = "关闭后只在手动点「立即同步到邮箱」时备份。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
             ProfileActionButton(
                 text = if (sending) "正在发送…" else "立即同步到邮箱",
                 icon = Icons.Outlined.Send,

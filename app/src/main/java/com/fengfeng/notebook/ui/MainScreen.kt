@@ -301,7 +301,7 @@ private fun RequestPermissionsOnce(appState: AppStateViewModel) {
             text = {
                 Text(
                     "系统会在息屏后限制后台任务，可能导致同步被延迟。\n\n" +
-                        "建议允许「锋锋记事簿」不受电池优化限制；" +
+                        "建议允许「日常记」不受电池优化限制；" +
                         "小米手机若看不到这个开关，可在「应用信息 → 省电策略」里选「无限制」。"
                 )
             },

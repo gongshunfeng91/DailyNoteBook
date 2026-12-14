@@ -47,7 +47,7 @@ class LlmClient @Inject constructor() {
      * 走语音解析器的提示词会被要求“只输出 JSON 数组”，回一句问候就只能得到 []。
      */
     suspend fun greet(config: AiConfig): Result<String> = chat(
-        system = "你是锋锋记事簿的智能助手。用户跟你打招呼时，用一句简短自然的中文回应即可，" +
+        system = "你是日常记的智能助手。用户跟你打招呼时，用一句简短自然的中文回应即可，" +
             "不要输出 JSON，也不要解释。",
         text = "你好",
         config = config,

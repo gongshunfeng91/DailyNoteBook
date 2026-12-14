@@ -271,7 +271,6 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Box(
             modifier = Modifier
@@ -344,6 +343,7 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                                         subtitleColor = Color(0xFF9CA3AF),
                                         showDivider = index != dayItems.lastIndex,
                                         onClick = { editing = record },
+                                        onDelete = { deleting = record },
                                         trailing = {
                                             Text(
                                                 text = "${record.durationMin} 分钟",

@@ -25,6 +25,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -145,6 +152,7 @@ fun FishSpeciesIcon(
  * 标准列表行：图标 20 + 主文本 15 + 辅助 13 + 右侧内容。
  * 高度至少 56，满足 44 的点击下限。
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
     title: String,
@@ -164,21 +172,28 @@ fun ListRow(
     trailing: @Composable (() -> Unit)? = null,
     showDivider: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .pressFeedback(interactionSource)
             .then(
-                if (onClick != null) {
-                    Modifier.clickable(
+                when {
+                    onClick != null && onDelete != null -> Modifier.combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.foundation.LocalIndication.current,
+                        onClick = onClick,
+                        onLongClick = { menuOpen = true },
+                    )
+                    onClick != null -> Modifier.clickable(
                         interactionSource = interactionSource,
                         indication = androidx.compose.foundation.LocalIndication.current,
                         onClick = onClick,
                     )
-                } else {
-                    Modifier
+                    else -> Modifier
                 }
             )
             .heightIn(min = 56.dp)
@@ -265,6 +280,18 @@ fun ListRow(
             HorizontalDivider(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+    }
+
+    if (onDelete != null) {
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("删除") },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
             )
         }
     }

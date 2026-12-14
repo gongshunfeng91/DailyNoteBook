@@ -72,7 +72,7 @@ class FengfengApp : Application(), Configuration.Provider {
             runCatching { birthdayRefresher.refreshAll() }
                 .onFailure { Log.w("FengfengApp", "生日重算失败：${it.message}") }
             // 每天打开 App 自动把数据库发到邮箱一次
-            runCatching { mailBackup.backupIfNeededToday() }
+            runCatching { mailBackup.backupIfDue() }
                 .onFailure { Log.w("FengfengApp", "邮箱备份失败：${it.message}") }
         }
     }

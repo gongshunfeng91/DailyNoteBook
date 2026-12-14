@@ -39,6 +39,7 @@ data class ConfigSnapshot(
     val mailTo: String = "",
     val mailStepDone: Boolean = false,
     val mailAutoBackup: Boolean = true,
+    val mailBackupFreq: String = "DAILY",
 
     val aiAsrMode: String = "NONSTREAM",
     val aiAsrEndpoint: String = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_nostream",

@@ -3,7 +3,7 @@ package com.fengfeng.notebook.data.ai
 object AiPrompt {
 
     fun systemPrompt(options: AiOptions = AiOptions()): String = """
-你是锋锋记事簿的语音录入解析器。请把用户的中文口述转换成新增记录，只能输出 JSON 数组，不要输出任何解释。
+你是日常记的语音录入解析器。请把用户的中文口述转换成新增记录，只能输出 JSON 数组，不要输出任何解释。
 
 支持的模块：记账、运动、人情、钓鱼、生日。
 

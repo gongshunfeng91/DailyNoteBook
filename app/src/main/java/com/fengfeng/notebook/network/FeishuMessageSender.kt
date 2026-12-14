@@ -88,7 +88,7 @@ class FeishuMessageSender @Inject constructor(
             putJsonObject("header") {
                 putJsonObject("title") {
                     put("tag", "plain_text")
-                    put("content", "锋锋记事簿")
+                    put("content", "日常记")
                 }
                 put("template", "green")
             }

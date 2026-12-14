@@ -1,5 +1,8 @@
 package com.fengfeng.notebook.ui.birthday
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -313,7 +316,6 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Box(
             modifier = Modifier
@@ -366,6 +368,7 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
                                     entry = entry,
                                     showDivider = index != visibleSorted.lastIndex,
                                     onClick = { editing = entry },
+                                    onDelete = { deleting = entry },
                                 )
                             }
                         }
@@ -1000,19 +1003,25 @@ private fun BirthdayEditDialog(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun BirthdayListRow(
     entry: BirthdayEntry,
     showDivider: Boolean,
     onClick: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val days = daysUntilNextBirthday(entry.thisYearSolar)
     val soon = days in 0..7
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = { if (onDelete != null) menuOpen = true },
+            )
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1123,6 +1132,18 @@ private fun BirthdayListRow(
             androidx.compose.material3.HorizontalDivider(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+    }
+
+    if (onDelete != null) {
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("删除") },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
             )
         }
     }

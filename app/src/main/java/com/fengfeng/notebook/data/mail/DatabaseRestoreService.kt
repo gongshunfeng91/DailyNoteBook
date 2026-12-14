@@ -132,7 +132,7 @@ class DatabaseRestoreService @Inject constructor(
                 val currentTables = tableNames(current)
                 val importedTables = tableNames(imported)
                 if (!importedTables.containsAll(tables)) {
-                    return@withContext "恢复失败：所选文件不是锋锋记事簿数据库"
+                    return@withContext "恢复失败：所选文件不是日常记数据库"
                 }
                 tables.forEach { table ->
                     if (table !in currentTables) {

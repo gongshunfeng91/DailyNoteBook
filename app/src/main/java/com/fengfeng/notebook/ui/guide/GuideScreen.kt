@@ -394,7 +394,7 @@ fun GuideScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("欢迎使用锋锋记事簿", fontWeight = FontWeight.SemiBold) },
+                title = { Text("欢迎使用日常记", fontWeight = FontWeight.SemiBold) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),

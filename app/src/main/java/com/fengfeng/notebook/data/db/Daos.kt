@@ -401,6 +401,12 @@ interface MailBackupDao {
     )
     suspend fun successForDay(dayKey: String): MailBackupRecord?
 
+    @Query(
+        "SELECT * FROM mail_backup_record " +
+            "WHERE success = 1 ORDER BY createdAt DESC LIMIT 1"
+    )
+    suspend fun lastSuccess(): MailBackupRecord?
+
     @Insert
     suspend fun insert(record: MailBackupRecord): Long
 

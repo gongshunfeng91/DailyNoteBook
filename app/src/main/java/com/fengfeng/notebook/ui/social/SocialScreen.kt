@@ -243,7 +243,6 @@ fun SocialScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Box(
             modifier = Modifier
@@ -337,6 +336,7 @@ fun SocialScreen(
                                         subtitleColor = Color(0xFF9CA3AF),
                                         showDivider = index != dayItems.lastIndex,
                                         onClick = { editing = gift },
+                                        onDelete = { deleting = gift },
                                         trailing = {
                                             Text(
                                                 text = (if (outgoing) "-" else "+") + money(gift.amount),

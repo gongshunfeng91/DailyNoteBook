@@ -168,7 +168,7 @@ object LoopbackServer {
 
         // 同一个 code 只放行一次；重复请求只回页面，不再触发换 token
         val firstTime = handledCodes.putIfAbsent(code, true) == null
-        respond(socket, 200, page("授权成功", "请返回「锋锋记事簿」继续。", success = true))
+        respond(socket, 200, page("授权成功", "请返回「日常记」继续。", success = true))
 
         if (!firstTime) {
             Log.i(TAG, "重复的 code，已忽略（避免 invalid_grant）")
@@ -237,7 +237,7 @@ object LoopbackServer {
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>$title - 锋锋记事簿</title>
+          <title>$title - 日常记</title>
           <style>
             *{box-sizing:border-box;}
             body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
@@ -260,7 +260,7 @@ object LoopbackServer {
             <h1>$title</h1>
             <p>$message</p>
             ${if (success) "<a class=\"btn\" href=\"$appLink\">返回 App</a>" +
-            "<div class=\"hint\">若按钮无反应，请手动切回「锋锋记事簿」</div>" else ""}
+            "<div class=\"hint\">若按钮无反应，请手动切回「日常记」</div>" else ""}
           </div>
         </body>
         </html>

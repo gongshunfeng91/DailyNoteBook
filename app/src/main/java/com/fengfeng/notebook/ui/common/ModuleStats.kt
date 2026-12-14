@@ -85,8 +85,7 @@ fun ModuleHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(barColor)
-            .statusBarsPadding(),
+            .background(barColor),
     ) {
         Text(
             text = title,

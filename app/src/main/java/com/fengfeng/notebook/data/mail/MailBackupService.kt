@@ -49,13 +49,22 @@ class MailBackupService @Inject constructor(
     private val dao: MailBackupDao,
 ) {
 
-    /** 每天打开 App 时调用；当天已成功备份则跳过。 */
-    suspend fun backupIfNeededToday(): MailBackupResult? = withContext(Dispatchers.IO) {
+    /**
+     * 打开 App 时调用：按「每天 / 每周 / 每月」的频率判断是否到期。
+     */
+    suspend fun backupIfDue(): MailBackupResult? = withContext(Dispatchers.IO) {
         if (!config.mailAutoBackup.first()) return@withContext null
         val mail = config.mailConfigNow()
         if (!mail.configured) return@withContext null
-        val day = dayKey(System.currentTimeMillis())
-        if (dao.successForDay(day) != null) return@withContext null
+
+        val now = System.currentTimeMillis()
+        val last = dao.lastSuccess()
+        val due = when (config.mailBackupFrequency.first()) {
+            "WEEKLY" -> last == null || now - last.createdAt >= 7L * 24 * 60 * 60 * 1000
+            "MONTHLY" -> last == null || now - last.createdAt >= 30L * 24 * 60 * 60 * 1000
+            else -> last == null || last.dayKey != dayKey(now)
+        }
+        if (!due) return@withContext null
         backupNow()
     }
 
@@ -162,10 +171,10 @@ class MailBackupService @Inject constructor(
         val message = MimeMessage(session).apply {
             setFrom(InternetAddress(mail.from))
             setRecipients(Message.RecipientType.TO, InternetAddress.parse(mail.to))
-            subject = "锋锋记事簿完整备份 $day"
+            subject = "日常记完整备份 $day"
             val body = MimeBodyPart().apply {
                 setText(
-                    "锋锋记事簿完整备份\n\n日期：$day\n" +
+                    "日常记完整备份\n\n日期：$day\n" +
                         "附件 ZIP 包含本地 SQLite 数据库和应用配置，请妥善保存。" +
                         if (mail.zipPassword.isBlank()) "" else "\n附件已加密，解压密码为邮箱配置中的解压密码。",
                     "UTF-8",

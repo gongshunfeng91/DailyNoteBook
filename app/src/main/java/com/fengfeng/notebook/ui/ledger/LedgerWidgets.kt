@@ -230,8 +230,7 @@ fun LedgerHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(headerColor)
-            .statusBarsPadding(),
+            .background(headerColor),
     ) {
         Text(
             text = "记账本",

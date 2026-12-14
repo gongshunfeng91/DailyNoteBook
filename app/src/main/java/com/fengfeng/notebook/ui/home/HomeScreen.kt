@@ -546,7 +546,7 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (name.isBlank()) "锋锋记事簿" else "你好，$name",
+                            text = if (name.isBlank()) "日常记" else "你好，$name",
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White,
                         )

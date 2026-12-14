@@ -68,6 +68,7 @@ class ConfigRepository(
         val MAIL_TO = stringPreferencesKey("mail_to")
         val MAIL_STEP_DONE = booleanPreferencesKey("mail_step_done")
         val MAIL_AUTO_BACKUP = booleanPreferencesKey("mail_auto_backup")
+        val MAIL_BACKUP_FREQ = stringPreferencesKey("mail_backup_freq")
 
         val AI_ASR_MODE = stringPreferencesKey("ai_asr_mode")
         val AI_ASR_ENDPOINT = stringPreferencesKey("ai_asr_endpoint")
@@ -337,6 +338,11 @@ class ConfigRepository(
         it[Keys.MAIL_AUTO_BACKUP] ?: true
     }
 
+    /** 自动备份频率：DAILY / WEEKLY / MONTHLY */
+    val mailBackupFrequency: Flow<String> = context.configDataStore.data.map {
+        it[Keys.MAIL_BACKUP_FREQ] ?: "DAILY"
+    }
+
     suspend fun mailConfigNow(): MailConfig = MailConfig(
         provider = mailProvider.first(),
         host = mailHost.first(),
@@ -374,6 +380,10 @@ class ConfigRepository(
 
     suspend fun setMailAutoBackup(enabled: Boolean) {
         context.configDataStore.edit { it[Keys.MAIL_AUTO_BACKUP] = enabled }
+    }
+
+    suspend fun setMailBackupFrequency(freq: String) {
+        context.configDataStore.edit { it[Keys.MAIL_BACKUP_FREQ] = freq }
     }
 
     // ─────────── AI 语音配置 ───────────
@@ -492,6 +502,7 @@ class ConfigRepository(
         mailTo = mailTo.first(),
         mailStepDone = mailStepDone.first(),
         mailAutoBackup = mailAutoBackup.first(),
+        mailBackupFreq = mailBackupFrequency.first(),
         aiAsrMode = aiConfigNow().asrMode,
         aiAsrEndpoint = aiConfigNow().asrEndpoint,
         aiAsrApiKey = aiConfigNow().asrApiKey,
@@ -541,6 +552,7 @@ class ConfigRepository(
             prefs[Keys.MAIL_TO] = snapshot.mailTo
             prefs[Keys.MAIL_STEP_DONE] = snapshot.mailStepDone
             prefs[Keys.MAIL_AUTO_BACKUP] = snapshot.mailAutoBackup
+            prefs[Keys.MAIL_BACKUP_FREQ] = snapshot.mailBackupFreq
 
             prefs[Keys.AI_ASR_MODE] = snapshot.aiAsrMode
             prefs[Keys.AI_ASR_ENDPOINT] = snapshot.aiAsrEndpoint
