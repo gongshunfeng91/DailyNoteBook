@@ -205,6 +205,9 @@ private fun MainTabs(
                                 launchSingleTop = true
                                 restoreState = true
                             }
+                        } else {
+                            // 已经在当前页：回到顶部并刷新
+                            com.fengfeng.notebook.ui.common.TabReselect.emit()
                         }
                     },
                 )

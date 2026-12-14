@@ -469,6 +469,14 @@ fun HomeScreen(
     val unreadCount by viewModel.unreadCount.collectAsState()
     val message by viewModel.message.collectAsState()
     val liveText by viewModel.liveText.collectAsState()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        com.fengfeng.notebook.ui.common.TabReselect.events.collect {
+            listState.animateScrollToItem(0)
+            viewModel.syncNow()
+        }
+    }
     val voiceBusy by viewModel.voiceBusy.collectAsState()
     val voiceText by viewModel.voiceText.collectAsState()
     val voiceTarget by viewModel.voiceTarget.collectAsState()
@@ -533,6 +541,7 @@ fun HomeScreen(
                 .padding(padding),
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {

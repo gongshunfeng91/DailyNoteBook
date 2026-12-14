@@ -608,7 +608,7 @@ private fun FormEditActions(
 
 /** 折叠态的「修改」入口：浅绿胶囊，和 AI 配置卡的编辑按钮同一套 */
 @Composable
-private fun EditPill(onClick: () -> Unit, label: String = "修改") {
+private fun EditPill(onClick: () -> Unit, label: String = "编辑") {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
@@ -1190,7 +1190,24 @@ private fun MailBackupPage(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionCard("邮箱备份配置") {
+        SectionCard(
+            title = "邮箱备份配置",
+            trailing = {
+                if (!editing) {
+                    EditPill(onClick = {
+                        draftProvider = provider
+                        draftHost = host
+                        draftPort = port.toString()
+                        draftPassword = if (password.isNotBlank()) "********" else ""
+                        draftZipPassword = if (zipPassword.isNotBlank()) "********" else ""
+                        draftZipConfirm = ""
+                        draftFrom = from
+                        draftTo = to
+                        editing = true
+                    })
+                }
+            },
+        ) {
             if (editing) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("邮箱平台", style = MaterialTheme.typography.labelMedium)
@@ -1312,20 +1329,6 @@ private fun MailBackupPage(
                     KvRow("解压密码", if (zipPassword.isNotBlank()) "已设置" else "未设置")
                     KvRow("发件箱", from.ifBlank { "未配置" })
                     KvRow("收件箱", to.ifBlank { "未配置" })
-                }
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                EditPill(onClick = {
-                        draftProvider = provider
-                        draftHost = host
-                        draftPort = port.toString()
-                        draftPassword = if (password.isNotBlank()) "********" else ""
-                        draftZipPassword = if (zipPassword.isNotBlank()) "********" else ""
-                        draftZipConfirm = ""
-                        draftFrom = from
-                        draftTo = to
-                        editing = true
-                    },
-                )
                 }
             }
         }
@@ -1528,7 +1531,14 @@ private fun FeishuConfigPage(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionCard("飞书应用") {
+        SectionCard(
+            title = "飞书应用",
+            trailing = {
+                if (!editing) {
+                    EditPill(onClick = beginEdit)
+                }
+            },
+        ) {
             if (editing) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     OutlinedTextField(
@@ -1598,12 +1608,6 @@ private fun FeishuConfigPage(
                         )
                     }
                 }
-            }
-        }
-
-        if (!editing) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                EditPill(onClick = beginEdit)
             }
         }
 

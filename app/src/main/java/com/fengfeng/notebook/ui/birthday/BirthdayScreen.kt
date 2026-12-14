@@ -84,6 +84,7 @@ import com.fengfeng.notebook.data.db.SyncState
 import com.fengfeng.notebook.sync.SyncEngine
 import com.fengfeng.notebook.ui.common.revealOnFirstComposition
 import com.fengfeng.notebook.ui.common.AppFeedback
+import com.fengfeng.notebook.ui.common.DeletePopup
 import com.fengfeng.notebook.ui.common.FilterPrefs
 import com.fengfeng.notebook.ui.common.EmptyHint
 import com.fengfeng.notebook.ui.common.EmptyState
@@ -317,6 +318,12 @@ fun BirthdayScreen(viewModel: BirthdayViewModel = hiltViewModel()) {
     val soon = sorted.count { daysUntilNextBirthday(it.thisYearSolar) <= 30 }
 
     val listState = rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        com.fengfeng.notebook.ui.common.TabReselect.events.collect {
+            listState.animateScrollToItem(0)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -1164,10 +1171,10 @@ private fun BirthdayListRow(
                 y = with(density) { pressPoint.y.toDp() },
             ),
         ) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("删除") },
-                    onClick = {
+            if (menuOpen) {
+                DeletePopup(
+                    onDismiss = { menuOpen = false },
+                    onDelete = {
                         menuOpen = false
                         onDelete()
                     },

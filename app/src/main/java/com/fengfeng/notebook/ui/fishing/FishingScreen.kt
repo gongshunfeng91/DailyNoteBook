@@ -362,6 +362,12 @@ fun FishingScreen(viewModel: FishingViewModel = hiltViewModel()) {
 
     val listState = rememberLazyListState()
 
+    LaunchedEffect(Unit) {
+        com.fengfeng.notebook.ui.common.TabReselect.events.collect {
+            listState.animateScrollToItem(0)
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->

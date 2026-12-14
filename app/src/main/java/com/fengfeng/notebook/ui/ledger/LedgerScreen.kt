@@ -270,6 +270,12 @@ fun LedgerScreen(
     var statsExpanded by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
+    LaunchedEffect(Unit) {
+        com.fengfeng.notebook.ui.common.TabReselect.events.collect {
+            listState.animateScrollToItem(0)
+        }
+    }
+
     // 统计切到「入账」时，整页强调色切成琥珀色
     val incomeTint = tab == 1 && statsMode == 1
     val darkTheme = isSystemInDarkTheme()

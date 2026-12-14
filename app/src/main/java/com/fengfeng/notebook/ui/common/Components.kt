@@ -124,6 +124,30 @@ fun StickyGroupHeader(text: String) {
     }
 }
 
+/** 长按删除的小弹层：白色底、40dp 高，只放一个「删除」 */
+@Composable
+fun DeletePopup(onDismiss: () -> Unit, onDelete: () -> Unit) {
+    androidx.compose.ui.window.Popup(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color.White,
+            shadowElevation = 6.dp,
+        ) {
+            Text(
+                text = "删除",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .clickable { onDelete() }
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+            )
+        }
+    }
+}
+
 /** 分组容器：白底、圆角 12、无阴影、无边框 */
 @Composable
 fun GroupCard(
@@ -305,10 +329,10 @@ fun ListRow(
                 y = with(density) { pressPoint.y.toDp() },
             ),
         ) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("删除") },
-                    onClick = {
+            if (menuOpen) {
+                DeletePopup(
+                    onDismiss = { menuOpen = false },
+                    onDelete = {
                         menuOpen = false
                         onDelete()
                     },
@@ -324,11 +348,29 @@ fun ListRow(
 fun SectionCard(
     title: String? = null,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) {
-            GroupHeader(title)
+            if (trailing == null) {
+                GroupHeader(title)
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    trailing()
+                }
+            }
         }
         GroupCard { content() }
     }
