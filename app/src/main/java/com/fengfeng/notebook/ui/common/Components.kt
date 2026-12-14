@@ -176,8 +176,9 @@ fun ListRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(modifier = modifier.fillMaxWidth()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .pressFeedback(interactionSource)
             .then(
@@ -294,6 +295,7 @@ fun ListRow(
                 },
             )
         }
+    }
     }
 }
 
