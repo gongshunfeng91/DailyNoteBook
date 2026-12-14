@@ -1015,6 +1015,7 @@ private fun BirthdayListRow(
     val days = daysUntilNextBirthday(entry.thisYearSolar)
     val soon = days in 0..7
 
+    Box(modifier = Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1146,6 +1147,7 @@ private fun BirthdayListRow(
                 },
             )
         }
+    }
     }
 }
 
