@@ -7,4 +7,5 @@ data class AiOptions(
     val ledgerOtherCategories: List<String> = emptyList(),
     val exerciseTypes: List<String> = emptyList(),
     val fishSpecies: List<String> = emptyList(),
+    val exerciseUnits: List<String> = emptyList(),
 )

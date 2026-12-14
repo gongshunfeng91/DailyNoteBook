@@ -28,8 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -135,6 +139,7 @@ class ExerciseViewModel @Inject constructor(
     private val dao: ExerciseDao,
     private val options: OptionRepository,
     private val syncer: SyncEngine,
+    private val config: com.fengfeng.notebook.data.config.ConfigRepository,
 ) : ViewModel() {
 
     init {
@@ -150,6 +155,18 @@ class ExerciseViewModel @Inject constructor(
     val types = typeItems
         .map { list -> list.map(OptionItem::name) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 数量单位：内置 + 用户自定义 */
+    val units = config.exerciseUnits
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            com.fengfeng.notebook.data.exercise.ExerciseUnits.options,
+        )
+
+    fun addUnit(name: String) {
+        viewModelScope.launch { config.addExerciseUnit(name) }
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
@@ -212,6 +229,7 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
     val items by viewModel.items.collectAsState()
     val typeItems by viewModel.typeItems.collectAsState()
     val types by viewModel.types.collectAsState()
+    val units by viewModel.units.collectAsState()
     val message by viewModel.message.collectAsState()
 
     var editing by remember { mutableStateOf<ExerciseRecord?>(null) }
@@ -393,6 +411,8 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                 initial = voiceDraft,
                 types = types,
                 typeItems = typeItems,
+                units = units,
+                onRememberUnit = viewModel::addUnit,
                 onAddType = { name, icon -> viewModel.addType(name, icon) },
                 onRenameType = viewModel::renameType,
                 onDeleteType = viewModel::deleteType,
@@ -414,6 +434,7 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
             initial = record,
             types = types,
             typeItems = typeItems,
+            units = units,
             onAddType = { name, icon -> viewModel.addType(name, icon) },
             onRenameType = viewModel::renameType,
             onDeleteType = viewModel::deleteType,
@@ -878,11 +899,64 @@ private fun ExerciseTypeRankingDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UnitDropdown(
+    value: String,
+    options: List<String>,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    androidx.compose.material3.ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text("单位") },
+            placeholder = { Text("选或输入") },
+            singleLine = true,
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            },
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth(),
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { unit ->
+                DropdownMenuItem(
+                    text = { Text(unit) },
+                    onClick = {
+                        onValueChange(unit)
+                        expanded = false
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("自定义：直接在上面输入", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                onClick = { expanded = false },
+            )
+        }
+    }
+}
+
 @Composable
 private fun ExerciseEditDialog(
     initial: ExerciseRecord?,
     types: List<String>,
     typeItems: List<OptionItem>,
+    units: List<String>,
+    onRememberUnit: (String) -> Unit = {},
     onAddType: (String, String) -> Unit,
     onRenameType: (OptionItem, String, String) -> Unit,
     onDeleteType: (OptionItem) -> Unit,
@@ -922,6 +996,7 @@ private fun ExerciseEditDialog(
         title = if (initial == null) "记一次运动" else "编辑运动",
         onDismiss = onDismiss,
         onSave = {
+            if (unit.isNotBlank()) onRememberUnit(unit)
             onSave(
                 (initial ?: ExerciseRecord(date = date)).copy(
                     date = date,
@@ -962,45 +1037,25 @@ private fun ExerciseEditDialog(
             weight = filterDecimal2(it)
         }, number = true, placeholder = "可不填")
         Spacer(Modifier.height(8.dp))
-        FormTextField("数量", countText, {
-            countText = filterDecimal2(it)
-        }, number = true, placeholder = "可不填")
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "单位",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(6.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            com.fengfeng.notebook.data.exercise.ExerciseUnits.options.forEach { option ->
-                val selected = unit == option
-                Surface(
-                    onClick = { unit = option },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                ) {
-                    Text(
-                        text = option,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    )
-                }
-            }
+            FormTextField(
+                label = "数量",
+                value = countText,
+                onValueChange = { countText = filterDecimal2(it) },
+                number = true,
+                placeholder = "可不填",
+                modifier = Modifier.weight(1.25f),
+            )
+            UnitDropdown(
+                value = unit,
+                options = units,
+                onValueChange = { unit = it },
+                modifier = Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(8.dp))
         FormTextField("消耗（千卡）", calories, {

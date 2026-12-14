@@ -362,6 +362,7 @@ class HomeViewModel @Inject constructor(
                 .filter { OptionSeeds.normalizeUsage(it.usageType) == "不计入收支" }
                 .map { it.name },
             exerciseTypes = optionDao.enabled(OptionKind.EXERCISE_TYPE).map { it.name },
+            exerciseUnits = config.exerciseUnits.first(),
             fishSpecies = optionDao.enabled(OptionKind.FISH_SPECIES).map { it.name },
         )
         val completion = llmClient.complete(text, cfg, options)

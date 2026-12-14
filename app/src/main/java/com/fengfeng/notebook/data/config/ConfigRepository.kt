@@ -69,6 +69,7 @@ class ConfigRepository(
         val MAIL_STEP_DONE = booleanPreferencesKey("mail_step_done")
         val MAIL_AUTO_BACKUP = booleanPreferencesKey("mail_auto_backup")
         val MAIL_BACKUP_FREQ = stringPreferencesKey("mail_backup_freq")
+        val EXERCISE_UNITS = stringPreferencesKey("exercise_units")
 
         val AI_ASR_MODE = stringPreferencesKey("ai_asr_mode")
         val AI_ASR_ENDPOINT = stringPreferencesKey("ai_asr_endpoint")
@@ -336,6 +337,28 @@ class ConfigRepository(
     }
     val mailAutoBackup: Flow<Boolean> = context.configDataStore.data.map {
         it[Keys.MAIL_AUTO_BACKUP] ?: true
+    }
+
+    /** 运动数量单位：默认集合 + 用户自定义 */
+    val exerciseUnits: Flow<List<String>> = context.configDataStore.data.map { prefs ->
+        val custom = prefs[Keys.EXERCISE_UNITS].orEmpty()
+            .split("|")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+        (com.fengfeng.notebook.data.exercise.ExerciseUnits.options + custom).distinct()
+    }
+
+    suspend fun addExerciseUnit(unit: String) {
+        val value = unit.trim()
+        if (value.isBlank()) return
+        if (com.fengfeng.notebook.data.exercise.ExerciseUnits.options.contains(value)) return
+        context.configDataStore.edit { prefs ->
+            val current = prefs[Keys.EXERCISE_UNITS].orEmpty()
+                .split("|").map { it.trim() }.filter { it.isNotBlank() }
+            if (value !in current) {
+                prefs[Keys.EXERCISE_UNITS] = (current + value).joinToString("|")
+            }
+        }
     }
 
     /** 自动备份频率：DAILY / WEEKLY / MONTHLY */

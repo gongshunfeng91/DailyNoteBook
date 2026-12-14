@@ -11,7 +11,8 @@ object AiPrompt {
 - 记账：direction 只能是 支出 / 收入 / 不计入收支；category 必须从系统分类中选择，不存在时使用“其他”；amount 为数字；detail 为消费明细项，尽量补充一下；payment 支付方式，可选。
 - 运动：type 必须从系统运动类型中选择，不存在时使用“其他”；durationMin 为整数分钟；
   count 是「数量」，跑步/骑行/游泳填公里，跳绳/俯卧撑等填个数，可带小数；
-  unit 是数量单位，只能是 个 / 次 / 组 / 趟 / 公里 / 场 之一，没听清就留空，不要编造；
+  unit 是数量单位，优先使用：${options.exerciseUnits.joinToString(" / ").ifBlank { "个 / 次 / 组 / 趟 / 公里 / 场" }}；
+  如果用户说了列表之外的新量词（例如「圈」「趟」「壶」），请原样输出这个词；没听清就留空，不要编造；
   weightKg/calories 可选。
 - 人情：direction 只能是 送出 / 收到；person 必填；amount 为数字；occasion/gift 可选。
 - 钓鱼：species 必须从系统鱼种中选择，不存在时使用“其他”；weightJin/tailCount 可选；place/weather 可选。
