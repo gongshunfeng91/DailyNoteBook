@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -260,7 +263,12 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
     }
     val visibleItems = monthItems.filter { typeFilter == null || it.type == typeFilter }
     val minutes = monthItems.sumOf { it.durationMin }
-    val distance = monthItems.sumOf { it.distanceKm ?: 0.0 }
+    val countByUnit = monthItems.mapNotNull { r -> r.count?.let { r.unit.ifBlank { "-" } to it } }
+        .groupBy { it.first }
+        .mapValues { entry -> entry.value.sumOf { it.second } }
+        .toList()
+        .sortedByDescending { it.second }
+    val mainCount = countByUnit.firstOrNull()
     val scopeLabel = when {
         customStart != null && customEnd != null -> "筛选"
         monthStart == null -> "全部"
@@ -291,8 +299,10 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                 item(key = "header") {
                     ModuleHeader(
                         title = "运动记录",
-                        summary = "$scopeLabel $minutes 分钟 · " +
-                            "%.2f".format(distance) + " 公里",
+                        summary = "$scopeLabel $minutes 分钟" +
+                            (mainCount?.let {
+                                " · %.1f %s".format(it.second, it.first)
+                            } ?: ""),
                         tab = tab,
                         onTabChange = { tab = it },
                         monthLabel = dateFilterHeaderLabel(monthStart, customStart, customEnd),
@@ -493,7 +503,12 @@ private fun LazyListScope.exerciseStatsItems(
 
     val minutes = month.sumOf { it.durationMin }.toDouble()
     val calories = month.sumOf { it.calories ?: 0.0 }
-    val distance = month.sumOf { it.distanceKm ?: 0.0 }
+    val countByUnit = month.mapNotNull { r -> r.count?.let { r.unit.ifBlank { "-" } to it } }
+        .groupBy { it.first }
+        .mapValues { entry -> entry.value.sumOf { it.second } }
+        .toList()
+        .sortedByDescending { it.second }
+    val mainCount = countByUnit.firstOrNull()
     val byType = month
         .groupBy { it.type }
         .map { it.key to it.value.sumOf { r -> r.durationMin.toDouble() } }
@@ -504,7 +519,11 @@ private fun LazyListScope.exerciseStatsItems(
             Row(modifier = Modifier.padding(12.dp)) {
                 StatCard("次数", "${month.size}", modifier = Modifier.weight(1f))
                 StatCard("时长", "${minutes.toInt()}分", modifier = Modifier.weight(1f))
-                StatCard("距离", "%.2f".format(distance), modifier = Modifier.weight(1f))
+                StatCard(
+                    "数量",
+                    mainCount?.let { "%.1f %s".format(it.second, it.first) } ?: "—",
+                    modifier = Modifier.weight(1f),
+                )
                 StatCard("消耗", "%.0f".format(calories), modifier = Modifier.weight(1f))
             }
         }
@@ -597,6 +616,39 @@ private fun LazyListScope.exerciseStatsItems(
                 maxXTicks = 12,
                 nonLinearY = true,
             )
+        }
+    }
+
+    // 数量趋势：X = 日期 + 运动名称，Y = 数量（按主要单位单独出一张图）
+    val countUnit = mainCount?.first
+    val countPoints = if (countUnit == null) {
+        emptyList()
+    } else {
+        month
+            .filter { it.count != null && it.unit.ifBlank { "-" } == countUnit }
+            .groupBy { startOfDay(it.date) to it.type }
+            .map { (key, records) -> key to records.sumOf { it.count ?: 0.0 } }
+            .sortedBy { it.first.first }
+    }
+    if (countPoints.isNotEmpty()) {
+        item(key = "ex_stats_count") {
+            GroupHeader("数量趋势（$countUnit）")
+            StatsCard {
+                StatsBarChart(
+                    values = countPoints.map { it.second },
+                    accent = HeaderGreen,
+                    label = {
+                        val (day, type) = countPoints[it].first
+                        SimpleDateFormat("MM-dd", Locale.getDefault()).format(Date(day)) + " " + type
+                    },
+                    valueText = { "%.0f%s".format(it, countUnit) },
+                    showValuesAlways = true,
+                    fitWidth = true,
+                    maxXTicks = 8,
+                    nonLinearY = true,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 
@@ -797,7 +849,9 @@ private fun ExerciseTypeRankingDialog(
                                     subtitle = listOfNotNull(
                                         timeOfDay(record.date),
                                         "${record.durationMin} 分钟",
-                                        record.distanceKm?.let { "%.2f 公里".format(it) },
+                                        record.count?.let {
+                                            "%.2f".format(it) + record.unit.ifBlank { "" }
+                                        },
                                         record.weightKg?.let { "%.1f kg".format(it) },
                                         record.note.takeIf { it.isNotBlank() },
                                     ).joinToString("  |  "),
@@ -853,7 +907,13 @@ private fun ExerciseEditDialog(
     }
     var duration by remember { mutableStateOf((initial?.durationMin ?: 30).toString()) }
     var weight by remember { mutableStateOf(initial?.weightKg?.toString() ?: "") }
-    var distance by remember { mutableStateOf(initial?.distanceKm?.toString() ?: "") }
+    var countText by remember { mutableStateOf(initial?.count?.toString() ?: "") }
+    var unit by remember {
+        mutableStateOf(
+            initial?.unit?.takeIf { it.isNotBlank() }
+                ?: com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(type)
+        )
+    }
     var calories by remember { mutableStateOf(initial?.calories?.toString() ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var showTypeManage by remember { mutableStateOf(false) }
@@ -868,7 +928,8 @@ private fun ExerciseEditDialog(
                     type = type,
                     durationMin = duration.toIntOrNull() ?: 0,
                     weightKg = round2(weight.toDoubleOrNull()),
-                    distanceKm = round2(distance.toDoubleOrNull()),
+                    count = round2(countText.toDoubleOrNull()),
+                    unit = unit,
                     calories = round2(calories.toDoubleOrNull()),
                     note = note.trim(),
                 )
@@ -881,8 +942,13 @@ private fun ExerciseEditDialog(
         SportTypeGrid(
             types = types,
             selected = type,
-            onSelect = {
-                type = it
+            onSelect = { picked ->
+                val previousDefault = com.fengfeng.notebook.data.exercise.ExerciseUnits
+                    .defaultFor(type)
+                if (unit.isBlank() || unit == previousDefault) {
+                    unit = com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(picked)
+                }
+                type = picked
                 draftTypeApplied = true
             },
             onManage = { showTypeManage = true },
@@ -896,9 +962,46 @@ private fun ExerciseEditDialog(
             weight = filterDecimal2(it)
         }, number = true, placeholder = "可不填")
         Spacer(Modifier.height(8.dp))
-        FormTextField("距离（公里）", distance, {
-            distance = filterDecimal2(it)
+        FormTextField("数量", countText, {
+            countText = filterDecimal2(it)
         }, number = true, placeholder = "可不填")
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "单位",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            com.fengfeng.notebook.data.exercise.ExerciseUnits.options.forEach { option ->
+                val selected = unit == option
+                Surface(
+                    onClick = { unit = option },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         FormTextField("消耗（千卡）", calories, {
             calories = filterDecimal2(it)

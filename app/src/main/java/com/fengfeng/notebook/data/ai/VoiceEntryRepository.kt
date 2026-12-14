@@ -65,7 +65,11 @@ class VoiceEntryRepository(
                                 type = entry.type,
                                 durationMin = entry.durationMin,
                                 weightKg = entry.weightKg,
-                                distanceKm = entry.distanceKm,
+                                count = entry.count,
+                                unit = entry.unit?.takeIf { it.isNotBlank() }
+                                    ?: com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(
+                                        entry.type
+                                    ),
                                 calories = entry.calories,
                                 note = entry.note,
                             )

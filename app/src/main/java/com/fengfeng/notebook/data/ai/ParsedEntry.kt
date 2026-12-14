@@ -16,7 +16,8 @@ sealed interface ParsedEntry {
         val durationMin: Int,
         val date: Long,
         val weightKg: Double? = null,
-        val distanceKm: Double? = null,
+        val count: Double? = null,
+        val unit: String? = null,
         val calories: Double? = null,
         val note: String = "",
     ) : ParsedEntry

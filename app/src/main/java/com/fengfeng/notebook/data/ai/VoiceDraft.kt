@@ -40,7 +40,8 @@ fun ParsedEntry.Exercise.toEntity(): ExerciseRecord = ExerciseRecord(
     type = type,
     durationMin = durationMin,
     weightKg = weightKg,
-    distanceKm = distanceKm,
+    count = count,
+    unit = unit.orEmpty(),
     calories = calories,
     note = note,
 )

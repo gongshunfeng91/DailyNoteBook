@@ -3,6 +3,8 @@ package com.fengfeng.notebook.data.ai
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -84,7 +86,8 @@ object VoiceEntryParser {
                     ?: throw IllegalArgumentException("时长无效"),
                 date = today,
                 weightKg = obj.optionalDouble("weightKg"),
-                distanceKm = obj.optionalDouble("distanceKm"),
+                count = obj.optionalDouble("count") ?: obj.optionalDouble("distanceKm"),
+                unit = obj.optionalText("unit"),
                 calories = obj.optionalDouble("calories"),
                 note = sourceText.trim(),
             )
@@ -137,6 +140,9 @@ object VoiceEntryParser {
 
     private fun JsonObject.int(name: String): Int =
         str(name).toIntOrNull() ?: throw IllegalArgumentException("$name 无效")
+
+    private fun JsonObject.optionalText(name: String): String? =
+        (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 
     private fun JsonObject.optionalInt(name: String): Int? =
         this[name]?.jsonPrimitive?.content?.toIntOrNull()

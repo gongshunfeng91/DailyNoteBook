@@ -38,7 +38,10 @@ object Fields {
     const val EXERCISE_TYPE = "类型"
     const val EXERCISE_DURATION = "时长(分钟)"
     const val EXERCISE_WEIGHT = "体重(KG)"
-    const val EXERCISE_DISTANCE = "距离(公里)"
+    const val EXERCISE_COUNT = "数量"
+    const val EXERCISE_UNIT = "单位"
+    /** 旧字段名，读云端时做兼容 */
+    const val EXERCISE_DISTANCE_LEGACY = "距离(公里)"
     const val EXERCISE_CALORIES = "消耗(千卡)"
 
     // 人情
@@ -217,7 +220,14 @@ class ExerciseAdapter(private val dao: ExerciseDao) : TableAdapter {
                 type = fields.textOrEmpty(Fields.EXERCISE_TYPE).ifBlank { "其他" },
                 durationMin = fields.intOrZero(Fields.EXERCISE_DURATION),
                 weightKg = fields.doubleOrZero(Fields.EXERCISE_WEIGHT).takeIf { it > 0 },
-                distanceKm = fields.doubleOrZero(Fields.EXERCISE_DISTANCE).takeIf { it > 0 },
+                count = (fields.doubleOrZero(Fields.EXERCISE_COUNT)
+                    .takeIf { it > 0 }
+                    ?: fields.doubleOrZero(Fields.EXERCISE_DISTANCE_LEGACY).takeIf { it > 0 }),
+                unit = fields.textOrEmpty(Fields.EXERCISE_UNIT).ifBlank {
+                    com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(
+                        fields.textOrEmpty(Fields.EXERCISE_TYPE)
+                    )
+                },
                 calories = fields.doubleOrZero(Fields.EXERCISE_CALORIES).takeIf { it > 0 },
                 note = fields.textOrEmpty(Fields.NOTE),
                 remoteId = remoteId,

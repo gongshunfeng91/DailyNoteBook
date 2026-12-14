@@ -27,7 +27,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NotificationEvent::class,
         MailBackupRecord::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +43,25 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "fengfengnote.db"
+
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE exercise_record ADD COLUMN unit TEXT NOT NULL DEFAULT ''",
+                )
+                // 老的距离值按类型补默认单位
+                db.execSQL(
+                    "UPDATE exercise_record SET unit = '公里' " +
+                        "WHERE unit = '' AND distanceKm IS NOT NULL " +
+                        "AND type IN ('跑步', '健走', '骑行', '游泳')",
+                )
+                db.execSQL(
+                    "UPDATE exercise_record SET unit = '个' " +
+                        "WHERE unit = '' AND distanceKm IS NOT NULL " +
+                        "AND type IN ('跳绳', '俯卧撑', '仰卧起坐')",
+                )
+            }
+        }
 
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {

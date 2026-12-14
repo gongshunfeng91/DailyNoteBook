@@ -103,6 +103,7 @@ object AppModule {
                 AppDatabase.MIGRATION_10_11,
                 AppDatabase.MIGRATION_11_12,
                 AppDatabase.MIGRATION_12_13,
+                AppDatabase.MIGRATION_13_14,
             )
             // 还没发布、无历史数据，其它结构变更直接重建
             .fallbackToDestructiveMigration()

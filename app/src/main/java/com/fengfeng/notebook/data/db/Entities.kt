@@ -176,7 +176,11 @@ data class ExerciseRecord(
     val durationMin: Int = 30,
     /** 体重（KG） */
     val weightKg: Double? = null,
-    val distanceKm: Double? = null,
+    /** 数量：跑步是公里、跳绳是个数；沿用原来的 distanceKm 列名，避免重建表 */
+    @androidx.room.ColumnInfo(name = "distanceKm")
+    val count: Double? = null,
+    /** 数量单位：个 / 次 / 组 / 趟 / 公里 / 场 */
+    val unit: String = "",
     val calories: Double? = null,
     val note: String = "",
 
@@ -195,7 +199,8 @@ data class ExerciseRecord(
         put("类型", type)
         put("时长(分钟)", durationMin)
         weightKg?.let { put("体重(KG)", it) }
-        distanceKm?.let { put("距离(公里)", it) }
+        count?.let { put("数量", it) }
+        unit.takeIf { it.isNotBlank() }?.let { put("单位", it) }
         calories?.let { put("消耗(千卡)", it) }
         put("备注", note)
         put("唯一ID", uuid)
