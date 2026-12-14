@@ -31,7 +31,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,28 +182,34 @@ fun ListRow(
     onDelete: (() -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var pressPoint by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Box(modifier = modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .pressFeedback(interactionSource)
-            .then(
-                when {
-                    onClick != null && onDelete != null -> Modifier.combinedClickable(
-                        interactionSource = interactionSource,
-                        indication = androidx.compose.foundation.LocalIndication.current,
-                        onClick = onClick,
-                        onLongClick = { menuOpen = true },
-                    )
-                    onClick != null -> Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = androidx.compose.foundation.LocalIndication.current,
-                        onClick = onClick,
-                    )
-                    else -> Modifier
-                }
+            .indication(
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
             )
+            .pointerInput(onClick, onDelete) {
+                detectTapGestures(
+                    onPress = { offset ->
+                        interactionSource.emit(PressInteraction.Press(offset))
+                        tryAwaitRelease()
+                        interactionSource.emit(PressInteraction.Release(PressInteraction.Press(offset)))
+                    },
+                    onTap = { onClick?.invoke() },
+                    onLongPress = { offset ->
+                        if (onDelete != null) {
+                            pressPoint = offset
+                            menuOpen = true
+                        }
+                    },
+                )
+            }
             .heightIn(min = 56.dp)
             .padding(start = PagePadding, end = PagePadding, top = 10.dp, bottom = 10.dp),
     ) {
@@ -286,14 +299,21 @@ fun ListRow(
     }
 
     if (onDelete != null) {
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text("删除") },
-                onClick = {
-                    menuOpen = false
-                    onDelete()
-                },
-            )
+        Box(
+            modifier = Modifier.offset(
+                x = with(density) { pressPoint.x.toDp() },
+                y = with(density) { pressPoint.y.toDp() },
+            ),
+        ) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("删除") },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
         }
     }
     }

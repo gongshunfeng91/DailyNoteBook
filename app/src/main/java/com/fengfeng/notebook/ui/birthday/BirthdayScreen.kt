@@ -3,6 +3,10 @@ package com.fengfeng.notebook.ui.birthday
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -1012,6 +1016,11 @@ private fun BirthdayListRow(
     onDelete: (() -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var pressPoint by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val interactionSource = remember {
+        androidx.compose.foundation.interaction.MutableInteractionSource()
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val days = daysUntilNextBirthday(entry.thisYearSolar)
     val soon = days in 0..7
 
@@ -1019,10 +1028,21 @@ private fun BirthdayListRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = { if (onDelete != null) menuOpen = true },
+            .indication(
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
             )
+            .pointerInput(onDelete) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { offset ->
+                        if (onDelete != null) {
+                            pressPoint = offset
+                            menuOpen = true
+                        }
+                    },
+                )
+            }
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1138,14 +1158,21 @@ private fun BirthdayListRow(
     }
 
     if (onDelete != null) {
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text("删除") },
-                onClick = {
-                    menuOpen = false
-                    onDelete()
-                },
-            )
+        Box(
+            modifier = Modifier.offset(
+                x = with(density) { pressPoint.x.toDp() },
+                y = with(density) { pressPoint.y.toDp() },
+            ),
+        ) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("删除") },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
+            }
         }
     }
     }
