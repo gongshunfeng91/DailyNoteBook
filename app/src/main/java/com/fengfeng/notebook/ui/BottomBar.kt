@@ -241,8 +241,8 @@ fun FengfengBottomBar(
                                                 haptics.performHapticFeedback(
                                                     HapticFeedbackType.TextHandleMove
                                                 )
-                                                onSelect(tab)
                                             }
+                                            onSelect(tab)
                                         },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,

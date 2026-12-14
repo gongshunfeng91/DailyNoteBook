@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,17 +133,18 @@ fun DeletePopup(onDismiss: () -> Unit, onDelete: () -> Unit) {
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(12.dp),
             color = Color.White,
-            shadowElevation = 6.dp,
+            shadowElevation = 8.dp,
         ) {
             Text(
                 text = "删除",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier
+                    .widthIn(min = 112.dp)
                     .clickable { onDelete() }
-                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
             )
         }
     }
