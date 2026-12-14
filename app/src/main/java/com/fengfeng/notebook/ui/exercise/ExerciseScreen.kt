@@ -988,6 +988,11 @@ private fun ExerciseEditDialog(
                 ?: com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(type)
         )
     }
+    LaunchedEffect(type) {
+        if (unit.isBlank()) {
+            unit = com.fengfeng.notebook.data.exercise.ExerciseUnits.defaultFor(type)
+        }
+    }
     var calories by remember { mutableStateOf(initial?.calories?.toString() ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var showTypeManage by remember { mutableStateOf(false) }
