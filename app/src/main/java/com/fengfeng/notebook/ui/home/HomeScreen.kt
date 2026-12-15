@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -607,17 +608,30 @@ fun HomeScreen(
 
             item {
                 Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (statsLoading) {
                         SkeletonBar(width = 96.dp, height = 26.dp)
-                        Spacer(Modifier.width(28.dp))
+                        Spacer(Modifier.width(16.dp))
                         SkeletonBar(width = 96.dp, height = 26.dp)
                     } else {
-                        BigNumber("¥${money(stats.monthExpense)}", "本月支出", AmountExpense)
-                        Spacer(Modifier.width(32.dp))
-                        BigNumber("¥${money(stats.monthIncome)}", "本月收入", AmountIncome)
+                        BigNumber(
+                            value = "¥${money(stats.monthExpense)}",
+                            label = "本月支出",
+                            color = AmountExpense,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        BigNumber(
+                            value = "¥${money(stats.monthIncome)}",
+                            label = "本月收入",
+                            color = AmountIncome,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    TodayCalendarCard()
                 }
             }
 
@@ -860,3 +874,62 @@ fun HomeScreen(
         }
     }
 }
+
+@Composable
+private fun TodayCalendarCard() {
+    val info = remember {
+        val cal = java.util.Calendar.getInstance()
+        com.fengfeng.notebook.data.birthday.LunarConverter.dayInfo(
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH),
+        )
+    }
+    val extra = info.festival.ifBlank { info.jieQi }
+
+    Box(
+        modifier = Modifier
+            .width(118.dp)
+            .height(78.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF5F8ED9), Color(0xFF3E5EA6))
+                )
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "%d/%02d".format(info.year, info.month),
+                    fontSize = 10.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
+                Text(
+                    text = info.day.toString(),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(info.weekday, fontSize = 9.sp, color = Color.White.copy(alpha = 0.85f))
+                Text(info.lunarText, fontSize = 10.sp, color = Color.White, maxLines = 1)
+                if (extra.isNotBlank()) {
+                    Text(
+                        text = extra,
+                        fontSize = 9.sp,
+                        color = Color(0xFFFFE08A),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+

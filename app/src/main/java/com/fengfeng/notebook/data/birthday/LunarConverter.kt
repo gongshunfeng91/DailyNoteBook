@@ -17,6 +17,40 @@ import java.util.Date
  */
 object LunarConverter {
 
+    /** 首页日历卡需要的当天信息 */
+    data class DayInfo(
+        val year: Int,
+        val month: Int,
+        val day: Int,
+        val weekday: String,
+        /** 如「冬月初七」 */
+        val lunarText: String,
+        /** 法定节假日 / 传统节日 / 节气，可能为空 */
+        val festival: String,
+        /** 节气（当天有才非空） */
+        val jieQi: String,
+    )
+
+    fun dayInfo(year: Int, month: Int, day: Int): DayInfo {
+        val cal = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, day)
+        }
+        val weekdays = arrayOf("星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六")
+        val weekday = weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]
+        val lunarText = runCatching {
+            val lunar = Solar.fromYmd(year, month, day).lunar
+            val monthIndex = kotlin.math.abs(lunar.month)
+            val monthName = com.nlf.calendar.util.LunarUtil.MONTH.getOrNull(monthIndex) ?: ""
+            "${if (lunar.month < 0) "闰" else ""}${monthName}月${lunar.dayInChinese}"
+        }.getOrDefault("")
+        val jieQi = runCatching {
+            Solar.fromYmd(year, month, day).lunar.jieQi.orEmpty()
+        }.getOrDefault("")
+        val festival = festivalLabel(year, month, day)
+        return DayInfo(year, month, day, weekday, lunarText, festival, jieQi)
+    }
+
     /** 农历 [year] 年 [month] 月 [day] 日 → 当天 00:00 的毫秒；算不出返回 null */
     fun lunarToSolarMillis(year: Int, month: Int, day: Int): Long? {
         if (month !in 1..12 || day !in 1..30) return null

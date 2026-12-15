@@ -540,8 +540,13 @@ val ContentPadding = PaddingValues(horizontal = PagePadding, vertical = 12.dp)
 
 /** 数字展示：22 号等宽感 */
 @Composable
-fun BigNumber(value: String, label: String, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Column {
+fun BigNumber(
+    value: String,
+    label: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
         Text(
             text = value,
             style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
