@@ -1096,8 +1096,17 @@ private fun BirthdayListRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val festival = entry.thisYearSolar?.let { millis ->
+                    val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+                    com.fengfeng.notebook.data.birthday.LunarConverter.festivalLabel(
+                        cal.get(java.util.Calendar.YEAR),
+                        cal.get(java.util.Calendar.MONTH) + 1,
+                        cal.get(java.util.Calendar.DAY_OF_MONTH),
+                    )
+                }.orEmpty()
                 Text(
-                    text = "今年生日 " + (entry.thisYearSolar?.let(::fullDateLabel) ?: "待换算"),
+                    text = "今年生日 " + (entry.thisYearSolar?.let(::fullDateLabel) ?: "待换算") +
+                        if (festival.isNotBlank()) " · $festival" else "",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

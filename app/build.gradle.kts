@@ -134,6 +134,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.android.mail)
+    implementation("cn.6tail:lunar:1.7.4")
     implementation(libs.android.activation)
     implementation(libs.zip4j)
     implementation(libs.retrofit)

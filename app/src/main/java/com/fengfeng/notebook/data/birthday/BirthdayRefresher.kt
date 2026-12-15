@@ -4,7 +4,6 @@ import android.util.Log
 import com.fengfeng.notebook.data.db.BirthdayDao
 import com.fengfeng.notebook.data.db.BirthdayEntry
 import com.fengfeng.notebook.data.db.SyncState
-import com.fengfeng.notebook.lunar.LunarApiClient
 import com.fengfeng.notebook.sync.SyncEngine
 import java.util.Calendar
 import javax.inject.Inject
@@ -22,7 +21,6 @@ import javax.inject.Singleton
 @Singleton
 class BirthdayRefresher @Inject constructor(
     private val dao: BirthdayDao,
-    private val lunar: LunarApiClient,
     private val syncer: SyncEngine,
 ) {
 
@@ -45,15 +43,15 @@ class BirthdayRefresher @Inject constructor(
 
         val birth = Calendar.getInstance().apply { timeInMillis = entry.birthDate }
         if (entry.isLunar) {
+            val month = birth.get(Calendar.MONTH) + 1
+            val day = birth.get(Calendar.DAY_OF_MONTH)
+            val lunarDisplay = fakeDate(year, month, day)
+            val solar = LunarConverter.lunarToSolarMillis(year, month, day)
             return entry.copy(
-                thisYearBirthday = fakeDate(
-                    year,
-                    birth.get(Calendar.MONTH) + 1,
-                    birth.get(Calendar.DAY_OF_MONTH),
-                ),
-                thisYearSolar = null,
-                updatedFlag = BirthdayEntry.NO,
-                age = null,
+                thisYearBirthday = lunarDisplay,
+                thisYearSolar = solar,
+                updatedFlag = if (solar != null) BirthdayEntry.YES else BirthdayEntry.NO,
+                age = solar?.let { ageAt(entry.birthDate, it, today) },
                 derivedYear = year,
             )
         }
@@ -156,13 +154,11 @@ class BirthdayRefresher @Inject constructor(
                 birth.get(Calendar.MONTH) + 1,
                 birth.get(Calendar.DAY_OF_MONTH),
             )
-            val solar = runCatching {
-                lunar.toSolar(
-                    year = year,
-                    month = birth.get(Calendar.MONTH) + 1,
-                    day = birth.get(Calendar.DAY_OF_MONTH),
-                )
-            }.onFailure { Log.w(TAG, "农历换算异常：${it.message}") }.getOrNull()
+            val solar = LunarConverter.lunarToSolarMillis(
+                year = year,
+                month = birth.get(Calendar.MONTH) + 1,
+                day = birth.get(Calendar.DAY_OF_MONTH),
+            )
 
             return if (solar != null) {
                 entry.copy(
