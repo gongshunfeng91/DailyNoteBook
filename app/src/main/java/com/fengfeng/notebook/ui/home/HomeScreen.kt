@@ -562,14 +562,15 @@ fun HomeScreen(
                             color = Color.White,
                         )
                         Spacer(Modifier.height(6.dp))
+                        val homeWarm = androidx.compose.runtime.remember {
+                            com.fengfeng.notebook.ui.common.ModuleWarmLines.randomFor("首页")
+                        }
                         Text(
-                            text = if (pendingSync > 0) {
-                                "$pendingSync 条待同步"
-                            } else {
-                                "全部已同步"
-                            },
+                            text = homeWarm,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                     IconButton(onClick = { viewModel.syncNow() }, enabled = !syncing) {
