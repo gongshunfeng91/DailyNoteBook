@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -886,50 +889,97 @@ private fun TodayCalendarCard() {
         )
     }
     val extra = info.festival.ifBlank { info.jieQi }
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    // 文字用深绿，对白底 5.3:1；深色模式换亮绿，避免品牌绿在白底上只有 2.6:1
+    val accent = if (dark) Color(0xFF6EDBA4) else Color(0xFF1F7A52)
+    val accentBg = if (dark) Color(0xFF6EDBA4).copy(alpha = 0.16f) else Color(0xFFE8F5EE)
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = MaterialTheme.colorScheme.onSurface
 
-    Box(
+    Surface(
         modifier = Modifier
-            .width(118.dp)
-            .height(78.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF5F8ED9), Color(0xFF3E5EA6))
-                )
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .width(124.dp)
+            .height(86.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "%d年%d月%d日 %s 农历%s %s".format(
+                    info.year, info.month, info.day, info.weekday, info.lunarText, extra
+                ).trim()
+            },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "%d/%02d".format(info.year, info.month),
-                    fontSize = 10.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
-                Text(
-                    text = info.day.toString(),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(info.weekday, fontSize = 9.sp, color = Color.White.copy(alpha = 0.85f))
-                Text(info.lunarText, fontSize = 10.sp, color = Color.White, maxLines = 1)
-                if (extra.isNotBlank()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            // 装订线：像记事簿的绿色书脊
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(if (dark) accent.copy(alpha = 0.75f) else Color(0xFF3EB575)),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = if (extra.isBlank()) {
+                    Arrangement.Center
+                } else {
+                    Arrangement.SpaceBetween
+                },
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = extra,
-                        fontSize = 9.sp,
-                        color = Color(0xFFFFE08A),
+                        text = "%d/%02d".format(info.year, info.month),
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
+                        color = secondary,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = info.weekday,
+                        fontSize = 11.sp,
+                        color = secondary,
+                    )
+                }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = info.day.toString(),
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 28.sp,
+                            lineHeight = 30.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = ink,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = info.lunarText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = accent,
+                        modifier = Modifier.padding(bottom = 4.dp),
                         maxLines = 1,
                     )
+                }
+                if (extra.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = accentBg,
+                    ) {
+                        Text(
+                            text = extra,
+                            fontSize = 11.sp,
+                            color = accent,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
-
