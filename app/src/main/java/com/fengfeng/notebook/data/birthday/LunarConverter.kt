@@ -31,6 +31,72 @@ object LunarConverter {
         val jieQi: String,
     )
 
+    /** 月视图格子 */
+    data class CalendarCell(
+        val year: Int,
+        val month: Int,
+        val day: Int,
+        val inCurrentMonth: Boolean,
+        /** 格子里的小字：节气 > 农历节日 > 公历节日 > 农历日名 */
+        val label: String,
+        /** 节日/节气标签（详情用，可能为空） */
+        val festival: String,
+        /** 法定节假日名（休），没有为空 */
+        val holidayName: String,
+        /** 调休上班 */
+        val workday: Boolean,
+    )
+
+    /** 某月从周一开始的 42 格（6 行 × 7 列） */
+    fun monthCells(year: Int, month: Int): List<CalendarCell> {
+        val first = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, 1)
+        }
+        // Calendar.DAY_OF_WEEK: 周日=1 ... 周六=7；转成周一=0 ... 周日=6
+        val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val startMillis = first.timeInMillis - offset * 24L * 60 * 60 * 1000
+        val startCal = Calendar.getInstance().apply { timeInMillis = startMillis }
+
+        return (0 until 42).map { index ->
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = startMillis
+                add(Calendar.DAY_OF_MONTH, index)
+            }
+            val y = cal.get(Calendar.YEAR)
+            val m = cal.get(Calendar.MONTH) + 1
+            val d = cal.get(Calendar.DAY_OF_MONTH)
+            val solar = runCatching { Solar.fromYmd(y, m, d) }.getOrNull()
+            val lunar = solar?.lunar
+            val jieQi = lunar?.jieQi.orEmpty()
+            val lunarFestival = lunar?.festivals?.firstOrNull().orEmpty()
+            val solarFestival = solar?.festivals?.firstOrNull().orEmpty()
+            val holiday = runCatching { HolidayUtil.getHoliday(y, m, d) }.getOrNull()
+            val label = when {
+                jieQi.isNotBlank() -> jieQi
+                lunarFestival.isNotBlank() -> lunarFestival
+                solarFestival.isNotBlank() -> solarFestival
+                else -> lunar?.dayInChinese.orEmpty()
+            }
+            val festival = when {
+                holiday != null && !holiday.isWork -> holiday.name
+                lunarFestival.isNotBlank() -> lunarFestival
+                solarFestival.isNotBlank() -> solarFestival
+                else -> jieQi
+            }
+            CalendarCell(
+                year = y,
+                month = m,
+                day = d,
+                inCurrentMonth = y == year && m == month,
+                label = label,
+                festival = festival,
+                holidayName = holiday?.takeIf { !it.isWork }?.name.orEmpty(),
+                workday = holiday?.isWork == true,
+            )
+        }
+    }
+
     fun dayInfo(year: Int, month: Int, day: Int): DayInfo {
         val cal = Calendar.getInstance().apply {
             clear()

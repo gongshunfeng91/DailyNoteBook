@@ -476,6 +476,7 @@ fun HomeScreen(
     val message by viewModel.message.collectAsState()
     val liveText by viewModel.liveText.collectAsState()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var showCalendar by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         com.fengfeng.notebook.ui.common.TabReselect.events.collect {
@@ -634,7 +635,7 @@ fun HomeScreen(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    TodayCalendarCard()
+                    TodayCalendarCard(onClick = { showCalendar = true })
                 }
             }
 
@@ -854,6 +855,11 @@ fun HomeScreen(
                     },
                 )
             }
+            if (showCalendar) {
+                com.fengfeng.notebook.ui.common.CalendarDialog(
+                    onDismiss = { showCalendar = false },
+                )
+            }
             AppFeedback(message = message, onDismiss = viewModel::clearMessage)
 
             aiNotice?.let { notice ->
@@ -879,7 +885,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TodayCalendarCard() {
+private fun TodayCalendarCard(onClick: () -> Unit) {
     val info = remember {
         val cal = java.util.Calendar.getInstance()
         com.fengfeng.notebook.data.birthday.LunarConverter.dayInfo(
@@ -897,6 +903,7 @@ private fun TodayCalendarCard() {
     val ink = MaterialTheme.colorScheme.onSurface
 
     Surface(
+        onClick = onClick,
         modifier = Modifier
             .width(124.dp)
             .height(86.dp)
