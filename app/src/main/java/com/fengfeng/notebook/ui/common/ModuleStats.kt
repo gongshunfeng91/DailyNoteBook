@@ -87,15 +87,27 @@ fun ModuleHeader(
             .fillMaxWidth()
             .background(barColor),
     ) {
+        val warmLine = androidx.compose.runtime.remember(title) { ModuleWarmLines.randomFor(title) }
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = Color.White,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
-            textAlign = TextAlign.Center,
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp),
         )
+        if (warmLine.isNotBlank()) {
+            Text(
+                text = warmLine,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier

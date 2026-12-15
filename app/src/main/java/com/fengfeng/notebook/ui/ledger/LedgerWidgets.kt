@@ -232,15 +232,29 @@ fun LedgerHeader(
             .fillMaxWidth()
             .background(headerColor),
     ) {
+        val warmLine = androidx.compose.runtime.remember {
+            com.fengfeng.notebook.ui.common.ModuleWarmLines.randomFor("记账本")
+        }
         Text(
             text = "记账本",
             style = MaterialTheme.typography.headlineSmall,
             color = Color.White,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
-            textAlign = TextAlign.Center,
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
         )
+        if (warmLine.isNotBlank()) {
+            Text(
+                text = warmLine,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            )
+        }
 
         // 第一行：分类筛选 + 日期选择
         Row(
