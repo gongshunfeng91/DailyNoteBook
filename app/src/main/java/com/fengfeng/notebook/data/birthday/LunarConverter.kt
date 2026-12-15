@@ -29,6 +29,10 @@ object LunarConverter {
         val festival: String,
         /** 节气（当天有才非空） */
         val jieQi: String,
+        /** 法定节假日名，没有为空 */
+        val holidayName: String = "",
+        /** 调休上班 */
+        val workday: Boolean = false,
     )
 
     /** 月视图格子 */
@@ -114,7 +118,18 @@ object LunarConverter {
             Solar.fromYmd(year, month, day).lunar.jieQi.orEmpty()
         }.getOrDefault("")
         val festival = festivalLabel(year, month, day)
-        return DayInfo(year, month, day, weekday, lunarText, festival, jieQi)
+        val holiday = runCatching { HolidayUtil.getHoliday(year, month, day) }.getOrNull()
+        return DayInfo(
+            year = year,
+            month = month,
+            day = day,
+            weekday = weekday,
+            lunarText = lunarText,
+            festival = festival,
+            jieQi = jieQi,
+            holidayName = holiday?.takeIf { !it.isWork }?.name.orEmpty(),
+            workday = holiday?.isWork == true,
+        )
     }
 
     /** 农历 [year] 年 [month] 月 [day] 日 → 当天 00:00 的毫秒；算不出返回 null */

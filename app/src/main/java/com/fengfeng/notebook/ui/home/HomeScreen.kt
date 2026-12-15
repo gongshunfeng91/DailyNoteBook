@@ -894,99 +894,132 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
             cal.get(java.util.Calendar.DAY_OF_MONTH),
         )
     }
-    val extra = info.festival.ifBlank { info.jieQi }
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    // 文字用深绿，对白底 5.3:1；深色模式换亮绿，避免品牌绿在白底上只有 2.6:1
-    val accent = if (dark) Color(0xFF6EDBA4) else Color(0xFF1F7A52)
-    val accentBg = if (dark) Color(0xFF6EDBA4).copy(alpha = 0.16f) else Color(0xFFE8F5EE)
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val ink = MaterialTheme.colorScheme.onSurface
+    val label = if (dark) Color.White else Color(0xFF1C1C1E)
+    val secondary = if (dark) Color(0xFFEBEBF5).copy(alpha = 0.72f) else Color(0xFF515154)
+    val holidayColor = if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val holidayTint = holidayColor.copy(alpha = if (dark) 0.18f else 0.10f)
+    val solarColor = if (dark) Color(0xFF30D158) else Color(0xFF248A3D)
+    val solarTint = solarColor.copy(alpha = if (dark) 0.18f else 0.12f)
+
+    // 节日 / 节气标签：清明这类同名节日+节气只出一个红标签
+    val sameName = info.festival.isNotBlank() &&
+        info.festival != info.jieQi &&
+        info.festival.removeSuffix("节") == info.jieQi
+    val holidayBadge = when {
+        sameName -> info.festival
+        info.festival.isNotBlank() && info.festival != info.jieQi -> info.festival
+        else -> ""
+    }
+    val solarBadge = if (sameName) "" else info.jieQi
+    val isHolidayDay = info.holidayName.isNotBlank()
+    val weekShort = info.weekday.replace("星期", "周")
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .width(124.dp)
-            .height(86.dp)
+            .height(80.dp)
             .semantics(mergeDescendants = true) {
-                contentDescription = "%d年%d月%d日 %s 农历%s %s".format(
-                    info.year, info.month, info.day, info.weekday, info.lunarText, extra
-                ).trim()
+                contentDescription = listOf(
+                    "%d年%d月%d日".format(info.year, info.month, info.day),
+                    info.weekday,
+                    "农历${info.lunarText}",
+                    holidayBadge,
+                    solarBadge,
+                ).filter { it.isNotBlank() }.joinToString(" ")
             },
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (dark) Color(0xFF1C1C1E) else Color.White,
+        shadowElevation = if (dark) 0.dp else 2.dp,
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            // 装订线：像记事簿的绿色书脊
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(if (dark) accent.copy(alpha = 0.75f) else Color(0xFF3EB575)),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-                verticalArrangement = if (extra.isBlank()) {
-                    Arrangement.Center
-                } else {
-                    Arrangement.SpaceBetween
-                },
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // 顶行：公历日期 + 星期
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "%d/%02d".format(info.year, info.month),
+                Text(
+                    text = "%d.%02d.%02d".format(info.year, info.month, info.day),
+                    style = androidx.compose.ui.text.TextStyle(
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = secondary,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = info.weekday,
+                        lineHeight = 14.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = secondary,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = weekShort,
+                    style = androidx.compose.ui.text.TextStyle(
                         fontSize = 11.sp,
-                        color = secondary,
-                    )
-                }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = info.day.toString(),
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontSize = 28.sp,
-                            lineHeight = 30.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = ink,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = info.lunarText,
-                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = accent,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                        maxLines = 1,
-                    )
-                }
-                if (extra.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = accentBg,
-                    ) {
-                        Text(
-                            text = extra,
-                            fontSize = 11.sp,
-                            color = accent,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
+                    ),
+                    color = label,
+                )
+            }
+            // 中行：大号日
+            Text(
+                text = info.day.toString(),
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.5).sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (isHolidayDay) holidayColor else label,
+            )
+            // 底行：农历 + 标签
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = info.lunarText,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                    ),
+                    color = secondary,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (holidayBadge.isNotBlank()) {
+                        CalendarBadge(holidayBadge, holidayColor, holidayTint)
+                    }
+                    if (solarBadge.isNotBlank()) {
+                        CalendarBadge(solarBadge, solarColor, solarTint)
+                    }
+                    if (info.workday) {
+                        CalendarBadge("班", secondary, secondary.copy(alpha = 0.12f))
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CalendarBadge(text: String, color: Color, background: Color) {
+    Surface(shape = RoundedCornerShape(6.dp), color = background) {
+        Text(
+            text = text,
+            style = androidx.compose.ui.text.TextStyle(
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+        )
     }
 }
