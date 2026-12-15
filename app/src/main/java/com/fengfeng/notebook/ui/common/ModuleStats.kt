@@ -88,25 +88,31 @@ fun ModuleHeader(
             .background(barColor),
     ) {
         val warmLine = androidx.compose.runtime.remember(title) { ModuleWarmLines.randomFor(title) }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 14.dp),
-        )
-        if (warmLine.isNotBlank()) {
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Text(
-                text = warmLine,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.82f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                modifier = Modifier.alignByBaseline(),
             )
+            if (warmLine.isNotBlank()) {
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = warmLine,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .alignByBaseline()
+                        .weight(1f),
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         Row(

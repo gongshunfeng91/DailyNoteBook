@@ -235,25 +235,31 @@ fun LedgerHeader(
         val warmLine = androidx.compose.runtime.remember {
             com.fengfeng.notebook.ui.common.ModuleWarmLines.randomFor("记账本")
         }
-        Text(
-            text = "记账本",
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        )
-        if (warmLine.isNotBlank()) {
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Text(
-                text = warmLine,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.82f),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                text = "记账本",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                modifier = Modifier.alignByBaseline(),
             )
+            if (warmLine.isNotBlank()) {
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = warmLine,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .alignByBaseline()
+                        .weight(1f),
+                )
+            }
         }
 
         // 第一行：分类筛选 + 日期选择
