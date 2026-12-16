@@ -1,6 +1,7 @@
 package com.fengfeng.notebook.data.db
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -434,4 +435,22 @@ interface NotificationDao {
 
     @Query("DELETE FROM notification_event WHERE createdAt < :before")
     suspend fun deleteOlderThan(before: Long)
+}
+
+@Dao
+interface RecurringDao {
+    @Query("SELECT * FROM recurring_rule ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<RecurringRule>>
+
+    @Query("SELECT * FROM recurring_rule ORDER BY createdAt DESC")
+    suspend fun all(): List<RecurringRule>
+
+    @Upsert
+    suspend fun upsert(rule: RecurringRule)
+
+    @Delete
+    suspend fun delete(rule: RecurringRule)
+
+    @Query("SELECT COUNT(*) FROM recurring_rule WHERE enabled = 1")
+    fun observeEnabledCount(): Flow<Int>
 }

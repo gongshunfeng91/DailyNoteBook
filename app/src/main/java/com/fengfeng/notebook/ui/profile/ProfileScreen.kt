@@ -55,6 +55,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -683,7 +685,7 @@ private fun masked(value: String): String =
 private fun shortMiddle(value: String): String =
     if (value.length > 6) value.take(6) + "..." else value
 
-private enum class ProfilePage { MAIN, FEISHU, MAIL, AI, ABOUT }
+private enum class ProfilePage { MAIN, FEISHU, MAIL, AI, RECURRING, ABOUT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -718,6 +720,7 @@ fun ProfileScreen(
     val activity = context as? Activity
 
     var page by remember { mutableStateOf(ProfilePage.MAIN) }
+    var recurringCreate by remember { mutableIntStateOf(0) }
     var showLogout by remember { mutableStateOf(false) }
     var mobile by remember { mutableStateOf("") }
 
@@ -737,6 +740,7 @@ fun ProfileScreen(
                                 ProfilePage.FEISHU -> "飞书配置"
                                 ProfilePage.MAIL -> "邮箱备份"
                                 ProfilePage.AI -> "AI配置"
+                                ProfilePage.RECURRING -> "周期记账"
                                 ProfilePage.ABOUT -> "关于"
                             },
                             fontWeight = FontWeight.SemiBold,
@@ -750,6 +754,13 @@ fun ProfileScreen(
                             enabled = !syncing && !checking && !mailSending && !restoring,
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        }
+                    },
+                    actions = {
+                        if (page == ProfilePage.RECURRING) {
+                            TextButton(onClick = { recurringCreate += 1 }) {
+                                Text("新增")
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -807,6 +818,7 @@ fun ProfileScreen(
                         onNotifyError = viewModel::setNotifyOnError,
                         onRestore = viewModel::restoreDatabase,
                     )
+                    ProfilePage.RECURRING -> RecurringPage(createSignal = recurringCreate)
                     ProfilePage.ABOUT -> AboutPage()
                 }
 
@@ -1017,6 +1029,13 @@ private fun ProfileMain(
                     },
                     icon = Icons.Outlined.AutoAwesome,
                     onClick = { onOpenPage(ProfilePage.AI) },
+                )
+                SettingDivider()
+                SettingRow(
+                    title = "周期记账",
+                    subtitle = "自动记房贷、房租、公积金等固定收支",
+                    icon = Icons.Outlined.Repeat,
+                    onClick = { onOpenPage(ProfilePage.RECURRING) },
                 )
                 SettingDivider()
                 SettingRow(

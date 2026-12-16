@@ -34,6 +34,9 @@ class FengfengApp : Application(), Configuration.Provider {
     @Inject
     lateinit var mailBackup: MailBackupService
 
+    @Inject
+    lateinit var recurringManager: com.fengfeng.notebook.data.recurring.RecurringManager
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -74,6 +77,9 @@ class FengfengApp : Application(), Configuration.Provider {
             // 每天打开 App 自动把数据库发到邮箱一次
             runCatching { mailBackup.backupIfDue() }
                 .onFailure { Log.w("FengfengApp", "邮箱备份失败：${it.message}") }
+            // 周期记账：到期的规则自动入账并提醒
+            runCatching { recurringManager.runDue() }
+                .onFailure { Log.w("FengfengApp", "周期记账失败：${it.message}") }
         }
     }
 }

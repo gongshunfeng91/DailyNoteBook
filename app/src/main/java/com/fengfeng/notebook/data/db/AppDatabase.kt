@@ -26,8 +26,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MediaJob::class,
         NotificationEvent::class,
         MailBackupRecord::class,
+        RecurringRule::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,9 +41,24 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaJobDao(): MediaJobDao
     abstract fun notificationDao(): NotificationDao
     abstract fun mailBackupDao(): MailBackupDao
+    abstract fun recurringDao(): RecurringDao
 
     companion object {
         const val NAME = "fengfengnote.db"
+
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS recurring_rule (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "title TEXT NOT NULL, direction TEXT NOT NULL, amount REAL NOT NULL, " +
+                        "category TEXT NOT NULL, payment TEXT NOT NULL, note TEXT NOT NULL, " +
+                        "period TEXT NOT NULL, firstRunAt INTEGER NOT NULL, nextRunAt INTEGER NOT NULL, " +
+                        "lastRunAt INTEGER, runCount INTEGER NOT NULL, enabled INTEGER NOT NULL, " +
+                        "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)",
+                )
+            }
+        }
 
         val MIGRATION_13_14 = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {

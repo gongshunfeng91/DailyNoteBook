@@ -14,6 +14,7 @@ import com.fengfeng.notebook.data.db.ExerciseDao
 import com.fengfeng.notebook.data.db.FishingDao
 import com.fengfeng.notebook.data.db.LedgerDao
 import com.fengfeng.notebook.data.db.MailBackupDao
+import com.fengfeng.notebook.data.db.RecurringDao
 import com.fengfeng.notebook.data.db.MediaJobDao
 import com.fengfeng.notebook.data.db.NotificationDao
 import com.fengfeng.notebook.data.db.OptionDao
@@ -104,6 +105,7 @@ object AppModule {
                 AppDatabase.MIGRATION_11_12,
                 AppDatabase.MIGRATION_12_13,
                 AppDatabase.MIGRATION_13_14,
+                AppDatabase.MIGRATION_14_15,
             )
             // 还没发布、无历史数据，其它结构变更直接重建
             .fallbackToDestructiveMigration()
@@ -135,6 +137,10 @@ object AppModule {
 
     @Provides
     fun provideMailBackupDao(db: AppDatabase): MailBackupDao = db.mailBackupDao()
+
+    @Provides
+    @Singleton
+    fun provideRecurringDao(db: AppDatabase): RecurringDao = db.recurringDao()
 
     // ─────────── 配置 ───────────
 
