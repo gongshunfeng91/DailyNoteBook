@@ -83,6 +83,7 @@ import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.ui.common.GroupCard
 import com.fengfeng.notebook.ui.common.GroupHeader
 import com.fengfeng.notebook.ui.common.USAGE_BOTH
+import com.fengfeng.notebook.data.db.OptionSeeds
 import com.fengfeng.notebook.ui.common.USAGE_EXPENSE
 import com.fengfeng.notebook.ui.common.USAGE_INCOME
 import com.fengfeng.notebook.ui.common.CategoryIcon
@@ -903,6 +904,7 @@ fun CategoryPickerSheet(
     selected: String?,
     onDismiss: () -> Unit,
     onPick: (String?) -> Unit,
+    categoryItems: List<com.fengfeng.notebook.data.db.OptionItem> = emptyList(),
 ) {
     // 半屏展示、内容可滚动；后面仍能看到列表
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -952,7 +954,17 @@ fun CategoryPickerSheet(
                 }
 
                 listOf(USAGE_EXPENSE, USAGE_INCOME, USAGE_BOTH).forEach { group ->
-                    val names = categories.filter { categoryUsage(it) == group }
+                    val names = if (categoryItems.isNotEmpty()) {
+                        categoryItems
+                            .filter {
+                                OptionSeeds.normalizeUsage(
+                                    it.usageType.ifBlank { OptionSeeds.defaultUsage(it.name) }
+                                ) == group && it.name in categories
+                            }
+                            .map { it.name }
+                    } else {
+                        categories.filter { categoryUsage(it) == group }
+                    }
                     if (names.isEmpty()) return@forEach
 
                     item(span = { GridItemSpan(maxLineSpan) }) {

@@ -72,6 +72,7 @@ import com.fengfeng.notebook.data.db.OptionSeeds
 import com.fengfeng.notebook.ui.common.AppConfirmDialog
 import com.fengfeng.notebook.ui.common.CategoryIcon
 import com.fengfeng.notebook.ui.common.categoryIcon
+import com.fengfeng.notebook.ui.common.suggestedPresetIcon
 import kotlin.math.roundToInt
 
 private val USAGES = listOf("支出", "入账", "不计入收支")
@@ -332,13 +333,26 @@ fun CategoryManageSheet(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                                 Spacer(Modifier.height(8.dp))
-                                IconPickRow(chosenIcon, USAGES[tab]) { pickingIcon = true }
+                                IconPickRow(
+                                    iconKey = chosenIcon.ifBlank {
+                                        suggestedPresetIcon(
+                                            input.trim().ifBlank { "其他" },
+                                            USAGES[tab],
+                                        )
+                                    },
+                                    usage = USAGES[tab],
+                                ) { pickingIcon = true }
                             }
                         },
                         confirmButton = {
                             TextButton(onClick = {
                                 val name = input.trim()
-                                if (name.isNotBlank()) onAdd(name, USAGES[tab], chosenIcon)
+                                if (name.isNotBlank()) {
+                                    val icon = chosenIcon.ifBlank {
+                                        suggestedPresetIcon(name, USAGES[tab])
+                                    }
+                                    onAdd(name, USAGES[tab], icon)
+                                }
                                 adding = false
                             }) { Text("添加") }
                         },

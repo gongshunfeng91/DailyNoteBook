@@ -19,11 +19,14 @@ fun categoryIconRes(
     usage: String = "",
     iconKey: String = "",
 ): Int {
-    val effectiveName = iconKey.ifBlank { name }
     val group = when (usage) {
         "入账", "收入" -> "入账"
         "不计入", "不计入收支", "通用" -> "不计入收支"
         else -> "支出"
+    }
+    var effectiveName = iconKey.ifBlank { name }.trim().ifBlank { "其他" }
+    if (CATEGORY_ICON_CANDIDATES[group]?.contains(effectiveName) != true) {
+        effectiveName = suggestedPresetIcon(effectiveName, group)
     }
     return when ("$group|$effectiveName") {
         "支出|餐饮" -> if (selected) R.drawable.ic_g0_0001_on else R.drawable.ic_g0_0001_off
@@ -87,6 +90,57 @@ fun CategoryIcon(
         modifier = modifier,
         tint = tint,
     )
+}
+
+/** 按名称关键词猜一个最接近的内置分类图标名，供新增分类的默认图标使用 */
+fun suggestedPresetIcon(name: String, usage: String = ""): String {
+    val group = when (usage) {
+        "入账", "收入" -> "入账"
+        "不计入", "不计入收支", "通用" -> "不计入收支"
+        else -> "支出"
+    }
+    val candidates = CATEGORY_ICON_CANDIDATES[group].orEmpty()
+    val n = name.trim()
+    val guess = when {
+        group == "入账" -> when {
+            n.contains("工资") || n.contains("薪") -> "工资"
+            n.contains("奖") || n.contains("公积") || n.contains("补贴") || n.contains("报销") -> "奖金"
+            n.contains("分红") || n.contains("利息") || n.contains("理财") || n.contains("基金") || n.contains("股票") -> "生意"
+            n.contains("红包") -> "收红包"
+            n.contains("退") -> "退款"
+            n.contains("还") || n.contains("借") -> "还款"
+            n.contains("转") -> "收转账"
+            else -> "其他"
+        }
+        group == "不计入收支" -> when {
+            n.contains("理财") || n.contains("基金") || n.contains("股票") -> "理财"
+            n.contains("借") || n.contains("还") -> "借还款"
+            n.contains("转") -> "转媳妇"
+            else -> "其他"
+        }
+        else -> when {
+            n.contains("贷") || n.contains("还款") || n.contains("房贷") || n.contains("车贷") -> "还款"
+            n.contains("房") || n.contains("租") || n.contains("水") || n.contains("电") ||
+                n.contains("气") || n.contains("物业") || n.contains("缴费") -> "生活缴费"
+            n.contains("餐") || n.contains("饭") || n.contains("早") || n.contains("午") ||
+                n.contains("晚") || n.contains("夜宵") || n.contains("奶茶") -> "餐饮"
+            n.contains("菜") || n.contains("水果") || n.contains("超市") || n.contains("购物") -> "购物"
+            n.contains("车") || n.contains("油") || n.contains("交通") || n.contains("地铁") ||
+                n.contains("公交") || n.contains("打车") -> "交通"
+            n.contains("医") || n.contains("药") || n.contains("病") -> "医疗"
+            n.contains("学") || n.contains("课") || n.contains("书") || n.contains("培训") -> "教育"
+            n.contains("猫") || n.contains("狗") || n.contains("宠") -> "宠物"
+            n.contains("旅") || n.contains("酒店") || n.contains("机票") -> "旅行"
+            n.contains("游戏") || n.contains("玩") || n.contains("电影") || n.contains("娱乐") -> "娱乐"
+            n.contains("衣") || n.contains("鞋") || n.contains("服") -> "服饰"
+            n.contains("保") -> "保险"
+            n.contains("红") -> "发红包"
+            n.contains("转") -> "转账"
+            n.contains("运动") || n.contains("健身") -> "运动"
+            else -> "其他"
+        }
+    }
+    return if (guess in candidates) guess else candidates.lastOrNull() ?: "其他"
 }
 
 /** 图标候选顺序：云表排序号优先，新增图标排在后面 */

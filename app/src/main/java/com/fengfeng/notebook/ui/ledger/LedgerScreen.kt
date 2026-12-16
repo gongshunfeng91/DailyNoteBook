@@ -474,6 +474,7 @@ fun LedgerScreen(
     if (showCategoryPicker) {
         CategoryPickerSheet(
             categories = categories,
+            categoryItems = categoryItems,
             selected = categoryFilter,
             onDismiss = { showCategoryPicker = false },
             onPick = { applyCategoryFilter(it) },
