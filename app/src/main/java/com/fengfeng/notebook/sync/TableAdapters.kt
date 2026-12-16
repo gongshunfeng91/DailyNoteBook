@@ -121,8 +121,15 @@ interface TableAdapter {
 }
 
 /** 各适配器共用的头部判断：本地没有、或云端更新 */
-private fun shouldApply(local: SyncRow?, remoteUpdated: Long): Boolean =
-    local == null || local.updatedAt < remoteUpdated
+/**
+ * 是否用云端数据覆盖本地。
+ *
+ * 飞书的搜索接口不返回记录修改时间（last_modified_time），手动在飞书里改单元格时「更新时间」列也不会变，
+ * 所以用时间戳判断会漏掉云端的手工修改。调用方已保证：local 非空且不是 SYNCED（有待推送改动）时直接跳过，
+ * 因此这里对已同步记录一律采用云端最新数据（云端优先）。
+ */
+private fun shouldApply(local: SyncRow?, @Suppress("UNUSED_PARAMETER") remoteUpdated: Long): Boolean =
+    local == null || local.syncState == SyncState.SYNCED
 
 private fun remoteUpdatedAt(fields: Map<String, JsonElement>): Long =
     fields.longOrZero(FeishuClient.RECORD_UPDATED_AT)
