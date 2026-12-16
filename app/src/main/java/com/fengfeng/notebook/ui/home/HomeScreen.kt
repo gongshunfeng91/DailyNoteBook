@@ -55,7 +55,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -620,18 +623,28 @@ fun HomeScreen(
                         Spacer(Modifier.width(16.dp))
                         SkeletonBar(width = 96.dp, height = 26.dp)
                     } else {
+                        val expenseText = "¥${money(stats.monthExpense)}"
+                        val incomeText = "¥${money(stats.monthIncome)}"
+                        val longest = maxOf(expenseText.length, incomeText.length)
+                        val moneySize = when {
+                            longest >= 9 -> 19.sp
+                            longest >= 8 -> 21.sp
+                            else -> 24.sp
+                        }
                         BigNumber(
-                            value = "¥${money(stats.monthExpense)}",
+                            value = expenseText,
                             label = "本月支出",
                             color = AmountExpense,
                             modifier = Modifier.weight(1f),
+                            valueFontSize = moneySize,
                         )
                         Spacer(Modifier.width(8.dp))
                         BigNumber(
-                            value = "¥${money(stats.monthIncome)}",
+                            value = incomeText,
                             label = "本月收入",
                             color = AmountIncome,
                             modifier = Modifier.weight(1f),
+                            valueFontSize = moneySize,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -886,140 +899,174 @@ fun HomeScreen(
 
 @Composable
 private fun TodayCalendarCard(onClick: () -> Unit) {
-    val info = remember {
-        val cal = java.util.Calendar.getInstance()
-        com.fengfeng.notebook.data.birthday.LunarConverter.dayInfo(
-            cal.get(java.util.Calendar.YEAR),
-            cal.get(java.util.Calendar.MONTH) + 1,
-            cal.get(java.util.Calendar.DAY_OF_MONTH),
-        )
-    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cal = remember { java.util.Calendar.getInstance() }
+    val year = cal.get(java.util.Calendar.YEAR)
+    val month = cal.get(java.util.Calendar.MONTH) + 1
+    val day = cal.get(java.util.Calendar.DAY_OF_MONTH)
+    val info = remember { com.fengfeng.notebook.data.birthday.LunarConverter.dayInfo(year, month, day) }
+    val art = remember { com.fengfeng.notebook.data.birthday.CalendarArt.forDate(year, month, day) }
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    val label = if (dark) Color.White else Color(0xFF1C1C1E)
-    val secondary = if (dark) Color(0xFFEBEBF5).copy(alpha = 0.72f) else Color(0xFF515154)
-    val holidayColor = if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
-    val holidayTint = holidayColor.copy(alpha = if (dark) 0.18f else 0.10f)
-    val solarColor = if (dark) Color(0xFF30D158) else Color(0xFF248A3D)
-    val solarTint = solarColor.copy(alpha = if (dark) 0.18f else 0.12f)
 
-    // 节日 / 节气标签：清明这类同名节日+节气只出一个红标签
-    val sameName = info.festival.isNotBlank() &&
-        info.festival != info.jieQi &&
-        info.festival.removeSuffix("节") == info.jieQi
-    val holidayBadge = when {
-        sameName -> info.festival
-        info.festival.isNotBlank() && info.festival != info.jieQi -> info.festival
-        else -> ""
-    }
-    val solarBadge = if (sameName) "" else info.jieQi
-    val isHolidayDay = info.holidayName.isNotBlank()
+    val cardColor = if (dark) Color(0xFF221E19) else Color(0xFFFFFCF5)
+    val cardLine = if (dark) Color.White.copy(alpha = 0.08f) else Color(0xFFE8DEC9)
+    val ink = if (dark) Color(0xFFF3EDDF) else Color(0xFF211E19)
+    val muted = if (dark) Color(0xFFA69D8C) else Color(0xFF6C6457)
+    val zodiacAlpha = if (dark) 0.12f else 0.085f
+    val sceneAlpha = if (dark) 0.16f else 0.30f
     val weekShort = info.weekday.replace("星期", "周")
+
+    fun resId(name: String): Int =
+        context.resources.getIdentifier(name, "drawable", context.packageName)
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .width(124.dp)
-            .height(80.dp)
+            .height(86.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(
-                    "%d年%d月%d日".format(info.year, info.month, info.day),
+                    "${year}年${month}月${day}日",
                     info.weekday,
                     "农历${info.lunarText}",
-                    holidayBadge,
-                    solarBadge,
+                    art.sceneKey?.let { "" } ?: "",
                 ).filter { it.isNotBlank() }.joinToString(" ")
             },
-        shape = RoundedCornerShape(16.dp),
-        color = if (dark) Color(0xFF1C1C1E) else Color.White,
+        shape = RoundedCornerShape(13.dp),
+        color = cardColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, cardLine),
         shadowElevation = if (dark) 0.dp else 2.dp,
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .clip(RoundedCornerShape(13.dp)),
         ) {
-            // 顶行：公历日期 + 星期
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "%d.%02d.%02d".format(info.year, info.month, info.day),
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = secondary,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = weekShort,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = label,
-                )
-            }
-            // 中行：大号日
-            Text(
-                text = info.day.toString(),
-                style = androidx.compose.ui.text.TextStyle(
-                    fontSize = 26.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.5).sp,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = if (isHolidayDay) holidayColor else label,
-            )
-            // 底行：农历 + 标签
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = info.lunarText,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp,
-                    ),
-                    color = secondary,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (holidayBadge.isNotBlank()) {
-                        CalendarBadge(holidayBadge, holidayColor, holidayTint)
-                    }
-                    if (solarBadge.isNotBlank()) {
-                        CalendarBadge(solarBadge, solarColor, solarTint)
-                    }
-                    if (info.workday) {
-                        CalendarBadge("班", secondary, secondary.copy(alpha = 0.12f))
+            // 底纹：节气/节假日用插画，普通日用当年生肖线描
+            val sceneKey = art.sceneKey
+            if (sceneKey != null) {
+                val id = remember(sceneKey) { resId("scene_$sceneKey") }
+                if (id != 0) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(id),
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(sceneAlpha),
+                    )
+                }
+            } else {
+                val zodiacKey = art.zodiacKey
+                if (zodiacKey != null) {
+                    val id = remember(zodiacKey) { resId("ic_zodiac_$zodiacKey") }
+                    if (id != 0) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(id),
+                            contentDescription = null,
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(78.dp)
+                                .alpha(zodiacAlpha),
+                        )
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun CalendarBadge(text: String, color: Color, background: Color) {
-    Surface(shape = RoundedCornerShape(6.dp), color = background) {
-        Text(
-            text = text,
-            style = androidx.compose.ui.text.TextStyle(
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = color,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-        )
+            // 顶行：年月 + 星期
+            Text(
+                text = "${year}年${month}月",
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.1.sp,
+                ),
+                color = muted,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 9.dp, top = 7.dp),
+            )
+            Text(
+                text = weekShort,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp,
+                ),
+                color = ink,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 9.dp, top = 7.dp),
+            )
+
+            // 主体行：大号日 + 右侧竖列（朱印 + 农历）
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 10.dp, end = 2.dp, top = 18.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = day.toString(),
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        fontSize = 40.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.5).sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 44.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+                Column(
+                    modifier = Modifier
+                        .width(42.dp)
+                        .height(56.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = if (art.sealKey != null) {
+                        Arrangement.SpaceBetween
+                    } else {
+                        Arrangement.Bottom
+                    },
+                ) {
+                    val sealKey = art.sealKey
+                    if (sealKey != null) {
+                        val id = remember(sealKey) { resId("seal_$sealKey") }
+                        if (id != 0) {
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(id),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .align(Alignment.Start)
+                                    .padding(start = 1.dp, top = 8.dp)
+                                    .size(width = 15.dp, height = 22.dp)
+                                    .rotate(2f),
+                            )
+                        } else {
+                            Spacer(Modifier.height(22.dp))
+                        }
+                    }
+                    Text(
+                        text = info.lunarText,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.3.sp,
+                        ),
+                        color = muted,
+                        maxLines = 1,
+                        modifier = Modifier.padding(bottom = 1.dp),
+                    )
+                }
+            }
+        }
     }
 }

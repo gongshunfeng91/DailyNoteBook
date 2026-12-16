@@ -545,13 +545,19 @@ fun BigNumber(
     label: String,
     color: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier,
+    valueFontSize: androidx.compose.ui.unit.TextUnit? = null,
 ) {
     Column(modifier = modifier) {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontFeatureSettings = "tnum",
+                fontSize = valueFontSize ?: MaterialTheme.typography.headlineSmall.fontSize,
+                lineHeight = valueFontSize?.let { it * 1.25f } ?: MaterialTheme.typography.headlineSmall.lineHeight,
+            ),
             color = color,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
         Spacer(Modifier.height(2.dp))
         Text(
