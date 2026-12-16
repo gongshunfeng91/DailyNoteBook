@@ -365,7 +365,6 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                                             ?.iconKey
                                             .orEmpty(),
                                         subtitle = listOfNotNull(
-                                            timeOfDay(record.date),
                                             "${record.durationMin} 分钟",
                                             record.count?.let { value ->
                                                 val text = if (value % 1.0 == 0.0) {
@@ -867,7 +866,6 @@ private fun ExerciseTypeRankingDialog(
                                 ListRow(
                                     title = formatDay(record.date),
                                     subtitle = listOfNotNull(
-                                        timeOfDay(record.date),
                                         "${record.durationMin} 分钟",
                                         record.count?.let { value ->
                                             val text = if (value % 1.0 == 0.0) {
