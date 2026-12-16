@@ -232,10 +232,7 @@ class FeishuClient @Inject constructor(
 
         // 原样带回已有选项对象（含 id / 颜色等），只追加缺失的新选项；
         // 如果只传 {"name"} 重建，飞书会把已有选项当成新选项，引用它们的单元格会被清空。
-        val options = buildJsonArray {
-            existingOptions.forEach { add(it) }
-            missing.forEach { add(buildJsonObject { put("name", it) }) }
-        }
+        val options = mergeSelectOptions(existingOptions, missing)
         val (appToken, tableId) = target(table)
         val resp = api.updateField(
             bearer = bearer(),
@@ -602,4 +599,16 @@ class FeishuClient @Inject constructor(
         1254290 -> FeishuNetworkException("请求过于频繁，稍后再试")
         else -> FeishuAuthException("飞书接口返回错误（$code）：$msg")
     }
+}
+
+/**
+ * 合并单选字段的选项：已有选项对象原样保留（id、颜色等不能丢），只把缺失的新选项追加进去。
+ * 所有业务表的单选字段（记账分类/收支/支付方式、运动类型、鱼种、人情方向、生日类型等）共用。
+ */
+internal fun mergeSelectOptions(
+    existing: List<JsonObject>,
+    missingNames: List<String>,
+): JsonArray = buildJsonArray {
+    existing.forEach { add(it) }
+    missingNames.forEach { add(buildJsonObject { put("name", it) }) }
 }
