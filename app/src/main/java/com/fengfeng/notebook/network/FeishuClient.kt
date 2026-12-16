@@ -500,7 +500,8 @@ class FeishuClient @Inject constructor(
                 tableId = tableId,
                 pageSize = PAGE_SIZE,
                 pageToken = pageToken,
-                body = SearchRecordRequest(),
+                // 带 automatic_fields=true 才会返回 last_modified_time，手工改飞书记录后拉取才能识别
+                body = SearchRecordRequest(automaticFields = true),
             )
             if (resp.code != 0) throw mapError(resp.code, resp.msg)
 
