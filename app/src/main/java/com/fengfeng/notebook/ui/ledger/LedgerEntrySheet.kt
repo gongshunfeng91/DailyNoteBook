@@ -130,6 +130,7 @@ fun LedgerEntrySheet(
     titleOverride: String? = null,
     saveText: String = "保存",
     showContinueAdding: Boolean = true,
+    dateBelow: Boolean = false,
     extraContent: (@Composable () -> Unit)? = null,
 ) {
     // 不允许下滑关闭：下滑手势留给表单滚动，关闭只能点左上角 ✕
@@ -283,21 +284,23 @@ fun LedgerEntrySheet(
                         }
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                Row(
-                    modifier = Modifier.clickable { showDatePicker = true },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(date)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Icon(
-                        imageVector = Icons.Outlined.KeyboardArrowDown,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (!dateBelow) {
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.clickable { showDatePicker = true },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(date)),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -471,7 +474,36 @@ fun LedgerEntrySheet(
                         .padding(top = 4.dp),
                 )
 
-                // 周期记账等扩展区：放在备注之后
+                // 日期放到下面（周期记账：首次日期）
+                if (dateBelow) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showDatePicker = true }
+                            .padding(top = 10.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "首次日期",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = SimpleDateFormat("yyyy年M月d日", Locale.getDefault()).format(Date(date)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                // 周期记账等扩展区：放在日期之后
                 extraContent?.invoke()
 
                 // 只有新增才显示「继续添加」

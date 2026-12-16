@@ -55,6 +55,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -759,6 +760,12 @@ fun ProfileScreen(
                     actions = {
                         if (page == ProfilePage.RECURRING) {
                             TextButton(onClick = { recurringCreate += 1 }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(2.dp))
                                 Text("新增")
                             }
                         }

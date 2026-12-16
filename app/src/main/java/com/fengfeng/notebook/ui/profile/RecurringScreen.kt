@@ -250,6 +250,7 @@ fun RecurringPage(
             titleOverride = if (rule == null) "新增周期记账" else "编辑周期记账",
             saveText = "保存",
             showContinueAdding = false,
+            dateBelow = true,
             extraContent = {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     Text(
