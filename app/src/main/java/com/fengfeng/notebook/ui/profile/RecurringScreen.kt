@@ -473,7 +473,7 @@ private fun RecurringRuleCard(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "已自动记录 ${rule.runCount} 笔 · 永久有效",
+                        text = "已自动记录 ${rule.runCount} 笔",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
