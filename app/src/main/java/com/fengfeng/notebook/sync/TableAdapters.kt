@@ -164,8 +164,7 @@ class LedgerAdapter(private val dao: LedgerDao) : TableAdapter {
         val localCategory = local?.category?.takeIf { it.isNotBlank() }
         val mergedCategory = remoteCategory.ifBlank { localCategory ?: "其他" }
         // 云端分类为空但本地有有效分类：标脏，下次同步把分类补回云端
-        val needRepairCloud = remoteCategory.isBlank() &&
-            mergedCategory.isNotBlank() && mergedCategory != "其他"
+        val needRepairCloud = remoteCategory.isBlank() && mergedCategory.isNotBlank()
 
         dao.upsert(
             LedgerEntry(
