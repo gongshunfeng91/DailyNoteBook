@@ -615,37 +615,42 @@ fun HomeScreen(
 
             item {
                 Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (statsLoading) {
                         SkeletonBar(width = 96.dp, height = 26.dp)
                         Spacer(Modifier.width(16.dp))
                         SkeletonBar(width = 96.dp, height = 26.dp)
+                        Spacer(Modifier.weight(1f))
                     } else {
                         val expenseText = "¥${money(stats.monthExpense)}"
                         val incomeText = "¥${money(stats.monthIncome)}"
                         val longest = maxOf(expenseText.length, incomeText.length)
                         val moneySize = when {
+                            longest >= 10 -> 17.sp
                             longest >= 9 -> 19.sp
                             longest >= 8 -> 21.sp
                             else -> 24.sp
                         }
-                        BigNumber(
-                            value = expenseText,
-                            label = "本月支出",
-                            color = AmountExpense,
+                        Row(
                             modifier = Modifier.weight(1f),
-                            valueFontSize = moneySize,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        BigNumber(
-                            value = incomeText,
-                            label = "本月收入",
-                            color = AmountIncome,
-                            modifier = Modifier.weight(1f),
-                            valueFontSize = moneySize,
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            BigNumber(
+                                value = expenseText,
+                                label = "本月支出",
+                                color = AmountExpense,
+                                valueFontSize = moneySize,
+                            )
+                            BigNumber(
+                                value = incomeText,
+                                label = "本月收入",
+                                color = AmountIncome,
+                                valueFontSize = moneySize,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     TodayCalendarCard(onClick = { showCalendar = true })
@@ -922,8 +927,8 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier
-            .width(124.dp)
-            .height(86.dp)
+            .width(110.dp)
+            .height(76.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(
                     "${year}年${month}月${day}日",
@@ -932,7 +937,7 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                     art.sceneKey?.let { "" } ?: "",
                 ).filter { it.isNotBlank() }.joinToString(" ")
             },
-        shape = RoundedCornerShape(13.dp),
+        shape = RoundedCornerShape(12.dp),
         color = cardColor,
         border = androidx.compose.foundation.BorderStroke(1.dp, cardLine),
         shadowElevation = if (dark) 0.dp else 2.dp,
@@ -940,7 +945,7 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(13.dp)),
+                .clip(RoundedCornerShape(12.dp)),
         ) {
             // 底纹：节气/节假日用插画，普通日用当年生肖线描
             val sceneKey = art.sceneKey
@@ -967,7 +972,7 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .size(78.dp)
+                                .size(68.dp)
                                 .alpha(zodiacAlpha),
                         )
                     }
@@ -986,7 +991,7 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                 color = muted,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 9.dp, top = 7.dp),
+                    .padding(start = 8.dp, top = 6.dp),
             )
             Text(
                 text = weekShort,
@@ -999,14 +1004,14 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                 color = ink,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 9.dp, top = 7.dp),
+                    .padding(end = 8.dp, top = 6.dp),
             )
 
             // 主体行：大号日 + 右侧竖列（朱印 + 农历）
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 10.dp, end = 2.dp, top = 18.dp, bottom = 3.dp),
+                    .padding(start = 9.dp, end = 2.dp, top = 16.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -1014,21 +1019,21 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                     text = day.toString(),
                     style = androidx.compose.ui.text.TextStyle(
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                        fontSize = 40.sp,
-                        lineHeight = 40.sp,
+                        fontSize = 36.sp,
+                        lineHeight = 36.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.5).sp,
                         fontFeatureSettings = "tnum",
                     ),
                     color = ink,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 44.dp),
+                    modifier = Modifier.widthIn(min = 40.dp),
                 )
                 Spacer(Modifier.width(3.dp))
                 Column(
                     modifier = Modifier
-                        .width(42.dp)
-                        .height(56.dp),
+                        .width(41.dp)
+                        .height(50.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = if (art.sealKey != null) {
                         Arrangement.SpaceBetween
@@ -1045,8 +1050,8 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                                 contentDescription = null,
                                 modifier = Modifier
                                     .align(Alignment.Start)
-                                    .padding(start = 1.dp, top = 8.dp)
-                                    .size(width = 15.dp, height = 22.dp)
+                                    .padding(start = 1.dp, top = 6.dp)
+                                    .size(width = 13.dp, height = 19.dp)
                                     .rotate(2f),
                             )
                         } else {
@@ -1059,10 +1064,11 @@ private fun TodayCalendarCard(onClick: () -> Unit) {
                             fontSize = 10.sp,
                             lineHeight = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.3.sp,
+                            letterSpacing = 0.sp,
                         ),
                         color = muted,
                         maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(bottom = 1.dp),
                     )
                 }
