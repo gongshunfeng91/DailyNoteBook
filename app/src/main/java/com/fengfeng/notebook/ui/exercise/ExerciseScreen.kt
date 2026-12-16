@@ -317,10 +317,7 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                 item(key = "header") {
                     ModuleHeader(
                         title = "运动记录",
-                        summary = "$scopeLabel $minutes 分钟" +
-                            (mainCount?.let {
-                                " · %.1f %s".format(it.second, it.first)
-                            } ?: ""),
+                        summary = "$scopeLabel $minutes 分钟",
                         tab = tab,
                         onTabChange = { tab = it },
                         monthLabel = dateFilterHeaderLabel(monthStart, customStart, customEnd),
@@ -648,14 +645,14 @@ private fun LazyListScope.exerciseStatsItems(
     }
     if (countPoints.isNotEmpty()) {
         item(key = "ex_stats_count") {
-            GroupHeader("数量趋势（$countUnit）")
+            GroupHeader("数量趋势")
             StatsCard {
                 StatsBarChart(
                     values = countPoints.map { it.second },
                     accent = HeaderGreen,
                     label = {
                         val (day, type) = countPoints[it].first
-                        SimpleDateFormat("MM-dd", Locale.getDefault()).format(Date(day)) + " " + type
+                        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(day)) + " " + type
                     },
                     valueText = { "%.0f%s".format(it, countUnit) },
                     showValuesAlways = true,
