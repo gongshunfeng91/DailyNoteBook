@@ -540,11 +540,6 @@ private fun LazyListScope.exerciseStatsItems(
             Row(modifier = Modifier.padding(12.dp)) {
                 StatCard("次数", "${month.size}", modifier = Modifier.weight(1f))
                 StatCard("时长", "${minutes.toInt()}分", modifier = Modifier.weight(1f))
-                StatCard(
-                    "数量",
-                    mainCount?.let { "%.1f %s".format(it.second, it.first) } ?: "—",
-                    modifier = Modifier.weight(1f),
-                )
                 StatCard("消耗", "%.0f".format(calories), modifier = Modifier.weight(1f))
             }
         }
