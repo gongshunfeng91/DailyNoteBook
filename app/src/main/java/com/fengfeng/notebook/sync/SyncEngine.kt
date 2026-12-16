@@ -7,6 +7,7 @@ import com.fengfeng.notebook.data.db.BirthdayDao
 import com.fengfeng.notebook.data.db.ExerciseDao
 import com.fengfeng.notebook.data.db.FishingDao
 import com.fengfeng.notebook.data.db.LedgerDao
+import com.fengfeng.notebook.data.db.OptionItem
 import com.fengfeng.notebook.data.db.OptionKind
 import com.fengfeng.notebook.data.db.OptionRepository
 import com.fengfeng.notebook.data.db.OptionSeeds
@@ -554,11 +555,37 @@ class SyncEngine @Inject constructor(
             onProgress(done, total, "正在写入「${table.label}」$done/$total")
         }
 
+        // 云端记账记录里出现本地分类表没有的分类（例如在飞书表格手工新增记录时）：
+        // 自动补进本地分类选项，并在本轮同步里写到云端的记账分类选项表
+        val knownCategories = runCatching { options.names(OptionKind.LEDGER_CATEGORY) }
+            .getOrDefault(emptyList())
+            .toMutableSet()
+        val discoveredCategories = mutableListOf<OptionItem>()
+
         for (row in businessRows) {
             val table = row.adapter.table
             val uuid = resolveUuid(row.raw, row.recordId, table)
             val fields = row.raw.withUuid(uuid)
             writeBackUuidIfNeeded(table, row.raw, row.recordId, uuid, uuidWriteBacks)
+
+            if (table == NoteTable.LEDGER) {
+                val cloudCategory = fields.textOrEmpty(Fields.LEDGER_CATEGORY).trim()
+                if (cloudCategory.isNotBlank() && cloudCategory !in knownCategories) {
+                    val dir = fields.textOrEmpty(Fields.LEDGER_DIRECTION)
+                    val usage = when {
+                        dir.contains("入账") || dir.contains("收入") -> "入账"
+                        dir.contains("不计入") || dir.contains("通用") -> "不计入收支"
+                        else -> "支出"
+                    }
+                    val created = runCatching {
+                        options.add(OptionKind.LEDGER_CATEGORY, cloudCategory, usage, "")
+                    }.getOrNull()
+                    if (created != null) {
+                        knownCategories += cloudCategory
+                        discoveredCategories += created
+                    }
+                }
+            }
 
             val applied = try {
                 row.adapter.applyRemote(fields, row.recordId)
@@ -569,6 +596,36 @@ class SyncEngine @Inject constructor(
             if (applied) pulled++
             done++
             onProgress(done, total, "正在写入「${table.label}」$done/$total")
+        }
+
+        // 本次从云端记账记录里发现的新分类：补到云端「记账分类」选项表
+        if (discoveredCategories.isNotEmpty() &&
+            config.tableIdNow(NoteTable.LEDGER_CATEGORY).isNotBlank()
+        ) {
+            try {
+                client.ensureOptionFields(NoteTable.LEDGER_CATEGORY, true)
+                val payload = discoveredCategories.map { item ->
+                    buildJsonObject {
+                        put(Fields.UUID, item.uuid)
+                        put(Fields.OPTION_NAME, item.name)
+                        put(Fields.OPTION_SORT, item.sortOrder)
+                        put(
+                            Fields.OPTION_USAGE,
+                            options.normalizeUsage(
+                                OptionKind.LEDGER_CATEGORY,
+                                item.usageType,
+                                item.name,
+                            ),
+                        )
+                    }
+                }
+                val ids = client.batchCreateRecords(NoteTable.LEDGER_CATEGORY, payload)
+                discoveredCategories.forEachIndexed { index, item ->
+                    ids.getOrNull(index)?.let { options.markPushed(item.id, it) }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "同步新分类到记账分类表失败：${e.message}")
+            }
         }
 
         // 第三阶段：本地全部写完，再按表批量把唯一ID回写云端
