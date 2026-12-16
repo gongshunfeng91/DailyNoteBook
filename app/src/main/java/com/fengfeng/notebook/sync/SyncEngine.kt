@@ -324,8 +324,9 @@ class SyncEngine @Inject constructor(
             val dirty = if (brokenDeletes.isEmpty()) rawDirty else adapter.dirty()
 
             onProgress("正在上传「${adapter.table.label}」…")
-            // 不再用 updateField 重写单选字段的 options：飞书重建选项会让已有单元格引用失效而被清空，
-            // 新分类/新单位由写入记录时飞书自动新增选项。
+            if (dirty.any { it.syncState != SyncState.DELETED }) {
+                ensureSelectOptions(adapter.table, ensured)
+            }
 
             val toDelete = dirty.filter { it.syncState == SyncState.DELETED && it.deleteRemote }
             val toCreate = dirty.filter {
@@ -534,33 +535,6 @@ class SyncEngine @Inject constructor(
                 ?: resolveUuid(row.raw, row.recordId, table)
             val fields = row.raw.withUuid(uuid)
             writeBackUuidIfNeeded(table, row.raw, row.recordId, uuid, uuidWriteBacks)
-
-            // 云端记账分类为空但本地有分类：顺手把本地分类回写到云端对应行
-            if (table == NoteTable.LEDGER && row.raw.textOrEmpty(Fields.LEDGER_CATEGORY).isBlank()) {
-                val localRecord = runCatching { ledgerDao.findByUuid(uuid) }.getOrNull()
-                    ?: runCatching {
-                        val date = fields.dateMillisOrZero(Fields.DATE)
-                        val amount = fields.doubleOrZero(Fields.AMOUNT)
-                        val detail = fields.textOrEmpty(Fields.LEDGER_DETAIL)
-                        ledgerDao.all().firstOrNull {
-                            it.amount == amount && it.detail == detail &&
-                                (it.date == date || (it.date / 86_400_000L) == (date / 86_400_000L))
-                        }
-                    }.getOrNull()
-                val localCategory = localRecord?.category?.takeIf { it.isNotBlank() }
-                if (localCategory != null) {
-                    val existing = uuidWriteBacks[table]?.firstOrNull { it.first == row.recordId }
-                    val base = existing?.second ?: buildJsonObject { put(Fields.UUID, uuid) }
-                    val merged = buildJsonObject {
-                        base.forEach { (k, v) -> put(k, v) }
-                        put(Fields.LEDGER_CATEGORY, localCategory)
-                    }
-                    if (existing != null) {
-                        uuidWriteBacks[table]?.remove(existing)
-                    }
-                    uuidWriteBacks.getOrPut(table) { mutableListOf() }.add(row.recordId to merged)
-                }
-            }
 
             val applied = try {
                 options.applyRemote(

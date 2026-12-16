@@ -222,15 +222,18 @@ class FeishuClient @Inject constructor(
             ?: throw FeishuPermissionException("「${table.label}」缺少字段「$fieldName」")
         if (field.type != 3) return@wrap false
 
-        val existing = (field.property?.get("options") as? JsonArray).orEmpty()
-            .mapNotNull {
-                ((it as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull
-            }
-        val missing = wanted.filter { it !in existing }
+        val existingOptions = (field.property?.get("options") as? JsonArray).orEmpty()
+            .filterIsInstance<JsonObject>()
+        val existingNames = existingOptions.mapNotNull {
+            (it["name"] as? JsonPrimitive)?.contentOrNull
+        }
+        val missing = wanted.filter { it !in existingNames }
         if (missing.isEmpty()) return@wrap false
 
+        // 原样带回已有选项对象（含 id / 颜色等），只追加缺失的新选项；
+        // 如果只传 {"name"} 重建，飞书会把已有选项当成新选项，引用它们的单元格会被清空。
         val options = buildJsonArray {
-            existing.forEach { add(buildJsonObject { put("name", it) }) }
+            existingOptions.forEach { add(it) }
             missing.forEach { add(buildJsonObject { put("name", it) }) }
         }
         val (appToken, tableId) = target(table)

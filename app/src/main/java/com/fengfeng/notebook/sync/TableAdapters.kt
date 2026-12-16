@@ -160,12 +160,6 @@ class LedgerAdapter(private val dao: LedgerDao) : TableAdapter {
         if (local != null && local.syncState != SyncState.SYNCED) return false
         if (!shouldApply(local, remoteUpdated)) return false
 
-        val remoteCategory = fields.textOrEmpty(Fields.LEDGER_CATEGORY)
-        val localCategory = local?.category?.takeIf { it.isNotBlank() }
-        val mergedCategory = remoteCategory.ifBlank { localCategory ?: "其他" }
-        // 云端分类为空但本地有有效分类：标脏，下次同步把分类补回云端
-        val needRepairCloud = remoteCategory.isBlank() && mergedCategory.isNotBlank()
-
         dao.upsert(
             LedgerEntry(
                 id = local?.id ?: 0,
@@ -173,12 +167,12 @@ class LedgerAdapter(private val dao: LedgerDao) : TableAdapter {
                 date = fields.longOrZero(Fields.DATE).takeIf { it > 0 } ?: System.currentTimeMillis(),
                 direction = ledgerDirectionFromCloud(fields.textOrEmpty(Fields.LEDGER_DIRECTION)),
                 amount = fields.doubleOrZero(Fields.AMOUNT),
-                category = mergedCategory,
+                category = fields.textOrEmpty(Fields.LEDGER_CATEGORY).ifBlank { "其他" },
                 detail = fields.textOrEmpty(Fields.LEDGER_DETAIL),
                 payment = fields.textOrEmpty(Fields.LEDGER_PAYMENT),
                 note = fields.textOrEmpty(Fields.NOTE),
                 remoteId = remoteId,
-                syncState = if (needRepairCloud) SyncState.DIRTY else SyncState.SYNCED,
+                syncState = SyncState.SYNCED,
                 lastError = null,
                 createdAt = local?.createdAt ?: System.currentTimeMillis(),
                 updatedAt = remoteUpdatedAt(fields),
