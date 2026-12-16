@@ -536,6 +536,24 @@ class SyncEngine @Inject constructor(
             val fields = row.raw.withUuid(uuid)
             writeBackUuidIfNeeded(table, row.raw, row.recordId, uuid, uuidWriteBacks)
 
+            // 云端记账分类为空但本地有分类：顺手把本地分类回写到云端对应行
+            if (table == NoteTable.LEDGER && row.raw.textOrEmpty(Fields.LEDGER_CATEGORY).isBlank()) {
+                val localCategory = runCatching { ledgerDao.findByUuid(uuid) }
+                    .getOrNull()?.category?.takeIf { it.isNotBlank() && it != "其他" }
+                if (localCategory != null) {
+                    val existing = uuidWriteBacks[table]?.firstOrNull { it.first == row.recordId }
+                    val base = existing?.second ?: buildJsonObject { put(Fields.UUID, uuid) }
+                    val merged = buildJsonObject {
+                        base.forEach { (k, v) -> put(k, v) }
+                        put(Fields.LEDGER_CATEGORY, localCategory)
+                    }
+                    if (existing != null) {
+                        uuidWriteBacks[table]?.remove(existing)
+                    }
+                    uuidWriteBacks.getOrPut(table) { mutableListOf() }.add(row.recordId to merged)
+                }
+            }
+
             val applied = try {
                 options.applyRemote(
                     kind = row.kind,
