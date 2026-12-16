@@ -525,11 +525,13 @@ private fun CategorySummaryRow(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
+            // 进度条宽度固定，不再和分类名按权重抢空间，避免长分类名被截掉半截
             Box(
                 modifier = Modifier
-                    .weight(2f)
+                    .width(56.dp)
                     .height(8.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant, CircleShape),
             ) {
@@ -538,11 +540,12 @@ private fun CategorySummaryRow(
                         .background(accent, CircleShape),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "¥${money(amount)} >",
                 style = MaterialTheme.typography.bodyMedium,
                 color = accent,
+                maxLines = 1,
             )
         }
         if (showDivider) {
