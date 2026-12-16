@@ -35,7 +35,7 @@ class RecurringManager @Inject constructor(
     companion object {
         private const val CHANNEL_ID = "recurring_ledger"
         private const val NOTIFICATION_ID = 2101
-        const val MAX_CATCH_UP = 3
+        private const val SAFETY_LIMIT = 2000
     }
 
     /** 按周期顺延一次，保留时分 */
@@ -57,50 +57,47 @@ class RecurringManager @Inject constructor(
         return next
     }
 
-    /** 把到期的规则各记一笔（最多补 3 期），并提醒 */
+    /** 从 [first] 起、到 [now] 为止应执行的各次时间（含 [now] 当次） */
+    fun dueOccurrences(first: Long, period: String, now: Long): List<Long> {
+        val list = mutableListOf<Long>()
+        var t = first
+        var guard = 0
+        while (t <= now && guard < SAFETY_LIMIT) {
+            list += t
+            t = advance(t, period)
+            guard++
+        }
+        return list
+    }
+
+    /** 严格晚于 [now] 的下一次执行时间 */
+    fun nextFuture(first: Long, period: String, now: Long): Long {
+        var t = first
+        var guard = 0
+        while (t <= now && guard < SAFETY_LIMIT) {
+            t = advance(t, period)
+            guard++
+        }
+        return t
+    }
+
+    /** 把到期的规则都记上（含历史补记），并提醒 */
     suspend fun runDue(now: Long = System.currentTimeMillis()): List<Run> {
         val runs = mutableListOf<Run>()
         for (rule in ruleDao.all()) {
             if (!rule.enabled || rule.nextRunAt <= 0L) continue
-            var next = rule.nextRunAt
-            var generated = 0
-            var lastRun = rule.lastRunAt
-            var count = rule.runCount
-
-            while (next <= now && generated < MAX_CATCH_UP) {
-                val dayStart = Calendar.getInstance().apply {
-                    timeInMillis = next
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                ledgerDao.upsert(
-                    LedgerEntry(
-                        date = dayStart,
-                        direction = rule.direction,
-                        amount = rule.amount,
-                        category = rule.category,
-                        detail = rule.title,
-                        payment = rule.payment,
-                        note = rule.note,
-                    )
-                )
-                runs += Run(rule.title, rule.amount, rule.direction, next)
-                lastRun = next
-                count += 1
-                generated += 1
-                next = advance(next, rule.period)
+            val occurrences = dueOccurrences(rule.nextRunAt, rule.period, now)
+            val next = nextFuture(rule.nextRunAt, rule.period, now)
+            occurrences.forEach { at ->
+                insertEntry(rule, at)
+                runs += Run(rule.title, rule.amount, rule.direction, at)
             }
-            // 错过太多期：跳到未来最近的执行时间，不无限补
-            while (next <= now) next = advance(next, rule.period)
-
-            if (generated > 0 || next != rule.nextRunAt) {
+            if (occurrences.isNotEmpty() || next != rule.nextRunAt) {
                 ruleDao.upsert(
                     rule.copy(
                         nextRunAt = next,
-                        lastRunAt = lastRun,
-                        runCount = count,
+                        lastRunAt = occurrences.lastOrNull() ?: rule.lastRunAt,
+                        runCount = rule.runCount + occurrences.size,
                         updatedAt = System.currentTimeMillis(),
                     )
                 )
@@ -110,9 +107,50 @@ class RecurringManager @Inject constructor(
         return runs
     }
 
-    /** 保存新规则/修改规则后重算下一次执行时间；改时间后立即检查一次（不再补历史） */
-    fun computeNext(rule: RecurringRule, now: Long = System.currentTimeMillis()): RecurringRule =
-        rule.copy(nextRunAt = initialNextRun(rule.firstRunAt, rule.period, now))
+    /**
+     * 保存规则：先算出 [startFrom] 到 [now] 之间所有应补的记录，全部写入后再更新规则。
+     * 返回补记的 Run 列表，调用方用它展示确认文案 / 实际执行。
+     */
+    suspend fun saveRuleWithBackfill(rule: RecurringRule, startFrom: Long, now: Long = System.currentTimeMillis()): List<Run> {
+        val occurrences = dueOccurrences(startFrom, rule.period, now)
+        val runs = occurrences.map { at ->
+            insertEntry(rule, at)
+            Run(rule.title, rule.amount, rule.direction, at)
+        }
+        val next = nextFuture(startFrom, rule.period, now)
+        ruleDao.upsert(
+            rule.copy(
+                nextRunAt = next,
+                lastRunAt = occurrences.lastOrNull() ?: rule.lastRunAt,
+                runCount = rule.runCount + occurrences.size,
+                updatedAt = now,
+                createdAt = if (rule.id == 0L) now else rule.createdAt,
+            )
+        )
+        if (runs.isNotEmpty()) notifyRuns(runs)
+        return runs
+    }
+
+    private suspend fun insertEntry(rule: RecurringRule, at: Long) {
+        val dayStart = Calendar.getInstance().apply {
+            timeInMillis = at
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        ledgerDao.upsert(
+            LedgerEntry(
+                date = dayStart,
+                direction = rule.direction,
+                amount = rule.amount,
+                category = rule.category,
+                detail = rule.title,
+                payment = rule.payment,
+                note = rule.note,
+            )
+        )
+    }
 
     private fun notifyRuns(runs: List<Run>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

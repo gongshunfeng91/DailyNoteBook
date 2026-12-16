@@ -127,6 +127,10 @@ fun LedgerEntrySheet(
     onDelete: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (LedgerEntry, keepAdding: Boolean) -> Unit,
+    titleOverride: String? = null,
+    saveText: String = "保存",
+    showContinueAdding: Boolean = true,
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     // 不允许下滑关闭：下滑手势留给表单滚动，关闭只能点左上角 ✕
     val sheetState = rememberModalBottomSheetState(
@@ -224,7 +228,7 @@ fun LedgerEntrySheet(
                     .verticalScroll(rememberScrollState()),
             ) {
             Text(
-                text = if (initial == null) "记一笔" else "编辑记录",
+                text = titleOverride ?: if (initial == null) "记一笔" else "编辑记录",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -467,8 +471,11 @@ fun LedgerEntrySheet(
                         .padding(top = 4.dp),
                 )
 
+                // 周期记账等扩展区：放在备注之后
+                extraContent?.invoke()
+
                 // 只有新增才显示「继续添加」
-                if (initial == null) {
+                if (initial == null && showContinueAdding) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -528,7 +535,7 @@ fun LedgerEntrySheet(
                         )
                     },
                     enabled = valid,
-                ) { Text("保存") }
+                ) { Text(saveText) }
             }
         }
     }

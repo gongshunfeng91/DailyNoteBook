@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,46 +17,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fengfeng.notebook.data.db.LedgerDao
 import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.data.db.OptionItem
 import com.fengfeng.notebook.data.db.OptionKind
 import com.fengfeng.notebook.data.db.OptionRepository
-import com.fengfeng.notebook.data.db.OptionSeeds
 import com.fengfeng.notebook.data.db.RecurringDao
 import com.fengfeng.notebook.data.db.RecurringRule
 import com.fengfeng.notebook.data.recurring.RecurringManager
-import com.fengfeng.notebook.ui.common.FormDateRow
-import com.fengfeng.notebook.ui.common.FormDialogFrame
 import com.fengfeng.notebook.ui.common.FormSearchSelect
-import com.fengfeng.notebook.ui.common.FormTextField
-import com.fengfeng.notebook.ui.common.StretchySwitch
-import com.fengfeng.notebook.ui.common.filterDecimal2
-import com.fengfeng.notebook.ui.ledger.LEDGER_DIRECTION_VALUES
-import com.fengfeng.notebook.ui.ledger.LEDGER_PAYMENTS
+import com.fengfeng.notebook.ui.ledger.LedgerEntrySheet
 import com.fengfeng.notebook.ui.theme.AmountExpense
 import com.fengfeng.notebook.ui.theme.AmountIncome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -69,6 +64,7 @@ class RecurringViewModel @Inject constructor(
     private val ruleDao: RecurringDao,
     private val manager: RecurringManager,
     private val options: OptionRepository,
+    private val ledgerDao: LedgerDao,
 ) : ViewModel() {
     init {
         viewModelScope.launch { options.ensureSeeded() }
@@ -80,21 +76,35 @@ class RecurringViewModel @Inject constructor(
     val categoryItems = options.observe(OptionKind.LEDGER_CATEGORY)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun save(rule: RecurringRule) {
+    fun addCategory(name: String, usage: String?, iconKey: String = "") {
+        viewModelScope.launch { options.add(OptionKind.LEDGER_CATEGORY, name, usage, iconKey) }
+    }
+
+    fun renameCategory(item: OptionItem, newName: String, usage: String?, iconKey: String? = null) {
+        viewModelScope.launch { options.rename(item, newName, usage, iconKey) }
+    }
+
+    fun deleteCategory(item: OptionItem) {
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            val first = if (rule.firstRunAt > 0L) rule.firstRunAt else now
-            val next = manager.initialNextRun(first, rule.period, now)
-            ruleDao.upsert(
-                rule.copy(
-                    firstRunAt = first,
-                    nextRunAt = next,
-                    updatedAt = now,
-                    createdAt = if (rule.id == 0L) now else rule.createdAt,
-                )
-            )
+            if (item.name != "其他") {
+                ledgerDao.replaceCategory(item.name, "其他")
+            }
+            options.disable(item)
         }
     }
+
+    fun reorderCategories(items: List<OptionItem>) {
+        viewModelScope.launch { options.reorder(items) }
+    }
+
+    suspend fun saveWithBackfill(rule: RecurringRule, startFrom: Long) {
+        manager.saveRuleWithBackfill(rule, startFrom)
+    }
+
+    fun managerOccurrences(first: Long, period: String, now: Long): List<Long> =
+        manager.dueOccurrences(first, period, now)
+
+    fun managerAdvance(from: Long, period: String): Long = manager.advance(from, period)
 
     fun setEnabled(rule: RecurringRule, enabled: Boolean) {
         viewModelScope.launch {
@@ -115,6 +125,15 @@ private fun periodLabel(period: String): String =
 private fun formatRunAt(millis: Long): String =
     SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.getDefault()).format(Date(millis))
 
+private fun formatDay(millis: Long): String =
+    SimpleDateFormat("yyyy年M月d日", Locale.getDefault()).format(Date(millis))
+
+private data class PendingSave(
+    val rule: RecurringRule,
+    val startFrom: Long,
+    val occurrences: List<Long>,
+)
+
 @Composable
 fun RecurringPage(
     createSignal: Int,
@@ -122,8 +141,11 @@ fun RecurringPage(
 ) {
     val rules by viewModel.rules.collectAsState()
     val categoryItems by viewModel.categoryItems.collectAsState()
+    val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<RecurringRule?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var pendingSave by remember { mutableStateOf<PendingSave?>(null) }
+    var pendingDelete by remember { mutableStateOf<RecurringRule?>(null) }
 
     LaunchedEffect(createSignal) {
         if (createSignal > 0) creating = true
@@ -132,21 +154,8 @@ fun RecurringPage(
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 12.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
     ) {
-        item {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            ) {
-                Text(
-                    text = "到日子自动记一笔，周期与时间可自由设置。错过的会补记，一次最多补 ${RecurringManager.MAX_CATCH_UP} 期。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                )
-            }
-        }
         if (rules.isEmpty()) {
             item {
                 Text(
@@ -167,13 +176,192 @@ fun RecurringPage(
     }
 
     if (creating || editing != null) {
-        RecurringEditDialog(
-            initial = editing,
+        val rule = editing
+        val now = remember { System.currentTimeMillis() }
+        val initialEntry = remember(rule?.id, creating) {
+            rule?.let {
+                LedgerEntry(
+                    date = it.firstRunAt,
+                    direction = it.direction,
+                    amount = it.amount,
+                    category = it.category,
+                    detail = it.title,
+                    payment = it.payment,
+                    note = it.note,
+                )
+            }
+        }
+        val initialCal = remember(rule?.id, creating) {
+            Calendar.getInstance().apply {
+                timeInMillis = rule?.firstRunAt ?: System.currentTimeMillis()
+            }
+        }
+        var period by remember(rule?.id, creating) { mutableStateOf(rule?.period ?: "MONTH") }
+        var hour by remember(rule?.id, creating) {
+            mutableStateOf(initialCal.get(Calendar.HOUR_OF_DAY))
+        }
+        var minute by remember(rule?.id, creating) {
+            mutableStateOf(initialCal.get(Calendar.MINUTE) / 5 * 5)
+        }
+
+        LedgerEntrySheet(
+            categories = categoryItems.map { it.name },
             categoryItems = categoryItems,
+            onAddCategory = viewModel::addCategory,
+            onRenameCategory = viewModel::renameCategory,
+            onDeleteCategory = viewModel::deleteCategory,
+            onReorderCategories = viewModel::reorderCategories,
+            initial = initialEntry,
+            onDelete = rule?.let { { pendingDelete = it } },
             onDismiss = { creating = false; editing = null },
-            onSave = { viewModel.save(it); creating = false; editing = null },
-            onDelete = editing?.let { rule ->
-                { viewModel.delete(rule); editing = null }
+            onSave = { entry, _ ->
+                val dateCal = Calendar.getInstance().apply {
+                    timeInMillis = entry.date
+                    set(Calendar.HOUR_OF_DAY, hour)
+                    set(Calendar.MINUTE, minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val firstRunAt = dateCal.timeInMillis
+                val candidate = (rule ?: RecurringRule()).copy(
+                    title = entry.detail.trim().ifBlank { "未命名" },
+                    direction = entry.direction,
+                    amount = entry.amount,
+                    category = entry.category,
+                    payment = entry.payment,
+                    note = entry.note,
+                    period = period,
+                    firstRunAt = firstRunAt,
+                )
+                val startFrom = rule?.lastRunAt
+                    ?.let { viewModel.managerAdvance(it, period) }
+                    ?: firstRunAt
+                val occurrences = viewModel.managerOccurrences(startFrom, period, now)
+                if (occurrences.isEmpty()) {
+                    scope.launch {
+                        viewModel.saveWithBackfill(candidate, startFrom)
+                        creating = false
+                        editing = null
+                    }
+                } else {
+                    pendingSave = PendingSave(candidate, startFrom, occurrences)
+                }
+            },
+            titleOverride = if (rule == null) "新增周期记账" else "编辑周期记账",
+            saveText = "保存",
+            showContinueAdding = false,
+            extraContent = {
+                Column(modifier = Modifier.padding(top = 4.dp)) {
+                    Text(
+                        text = "周期设置",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PERIODS.forEach { (key, label) ->
+                            val selected = period == key
+                            Surface(
+                                onClick = { period = key },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            FormSearchSelect(
+                                label = "执行时间（时）",
+                                options = (0..23).map { "%02d".format(it) },
+                                selected = "%02d".format(hour),
+                                onSelect = { hour = it.toIntOrNull() ?: hour },
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            FormSearchSelect(
+                                label = "分",
+                                options = (0..55 step 5).map { "%02d".format(it) },
+                                selected = "%02d".format(minute),
+                                onSelect = { minute = it.toIntOrNull() ?: minute },
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    pendingSave?.let { pending ->
+        val count = pending.occurrences.size
+        val shown = pending.occurrences.take(8).joinToString("、") { formatDay(it) }
+        val tail = if (count > 8) " 等 $count 次" else ""
+        AlertDialog(
+            onDismissRequest = { pendingSave = null },
+            title = { Text("将补记 $count 条记录") },
+            text = {
+                Column {
+                    Text(
+                        text = "${pending.rule.direction} · ${pending.rule.title.ifBlank { "未命名" }} · ¥%.2f".format(pending.rule.amount),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "从首次日期到今天之间，以下记录会一起补上：\n$shown$tail",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val p = pending
+                    pendingSave = null
+                    scope.launch {
+                        viewModel.saveWithBackfill(p.rule, p.startFrom)
+                        creating = false
+                        editing = null
+                    }
+                }) { Text("确认补记") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSave = null }) { Text("取消") }
+            },
+        )
+    }
+
+    pendingDelete?.let { rule ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("删除周期记账？") },
+            text = {
+                Text("「${rule.title.ifBlank { "未命名" }}」删除后不会再自动记账，已经生成的记录不受影响。")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    viewModel.delete(rule)
+                    creating = false
+                    editing = null
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("取消") }
             },
         )
     }
@@ -284,7 +472,10 @@ private fun RecurringRuleCard(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        StretchySwitch(checked = rule.enabled, onCheckedChange = onToggle)
+                        com.fengfeng.notebook.ui.common.StretchySwitch(
+                            checked = rule.enabled,
+                            onCheckedChange = onToggle,
+                        )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -297,155 +488,3 @@ private fun RecurringRuleCard(
         }
     }
 }
-
-@Composable
-private fun RecurringEditDialog(
-    initial: RecurringRule?,
-    categoryItems: List<OptionItem>,
-    onDismiss: () -> Unit,
-    onSave: (RecurringRule) -> Unit,
-    onDelete: (() -> Unit)?,
-) {
-    val now = remember { System.currentTimeMillis() }
-    var title by remember { mutableStateOf(initial?.title ?: "") }
-    var direction by remember { mutableStateOf(initial?.direction ?: "支出") }
-    var amount by remember {
-        mutableStateOf(initial?.amount?.takeIf { it > 0 }?.let { "%.2f".format(it) } ?: "")
-    }
-    var category by remember { mutableStateOf(initial?.category ?: "") }
-    var payment by remember { mutableStateOf(initial?.payment ?: "") }
-    var note by remember { mutableStateOf(initial?.note ?: "") }
-    var period by remember { mutableStateOf(initial?.period ?: "MONTH") }
-    var date by remember {
-        mutableStateOf(initial?.firstRunAt ?: defaultFirstRun(now))
-    }
-    val initialCal = remember(initial) {
-        Calendar.getInstance().apply {
-            timeInMillis = initial?.firstRunAt ?: now
-        }
-    }
-    var hour by remember { mutableStateOf(initialCal.get(Calendar.HOUR_OF_DAY)) }
-    var minute by remember { mutableStateOf(initialCal.get(Calendar.MINUTE) / 5 * 5) }
-
-    val usage = when (direction) {
-        "收入" -> "入账"
-        "不计入" -> "不计入收支"
-        else -> "支出"
-    }
-    val categories = remember(categoryItems, usage) {
-        categoryItems
-            .filter { OptionSeeds.normalizeUsage(it.usageType) == usage }
-            .map { it.name }
-    }
-    if (category.isBlank() && categories.isNotEmpty()) category = categories.first()
-
-    FormDialogFrame(
-        title = if (initial == null) "新增周期记账" else "编辑周期记账",
-        onDismiss = onDismiss,
-        onSave = {
-            val base = Calendar.getInstance().apply {
-                timeInMillis = date
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            onSave(
-                (initial ?: RecurringRule()).copy(
-                    title = title.trim(),
-                    direction = direction,
-                    amount = amount.toDoubleOrNull() ?: 0.0,
-                    category = category.ifBlank { "其他" },
-                    payment = payment,
-                    note = note.trim(),
-                    period = period,
-                    firstRunAt = base,
-                )
-            )
-        },
-        onDelete = onDelete,
-    ) {
-        FormTextField("名称", title, { title = it }, placeholder = "如 房贷、房租、公积金收入")
-        Spacer(Modifier.height(8.dp))
-        FormSearchSelect("收支", LEDGER_DIRECTION_VALUES, direction, {
-            direction = it
-            category = ""
-        })
-        Spacer(Modifier.height(8.dp))
-        FormTextField(
-            label = "金额（元）",
-            value = amount,
-            number = true,
-            onValueChange = { amount = filterDecimal2(it) },
-        )
-        Spacer(Modifier.height(8.dp))
-        FormSearchSelect(
-            label = "分类",
-            options = categories,
-            selected = category,
-            onSelect = { category = it },
-            allowAdd = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        FormSearchSelect(
-            label = "支付方式（可不填）",
-            options = LEDGER_PAYMENTS,
-            selected = payment,
-            onSelect = { payment = it },
-            allowClear = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text("周期", style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PERIODS.forEach { (key, label) ->
-                val selected = period == key
-                Surface(
-                    onClick = { period = key },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        FormDateRow("首次日期", date, { date = it })
-        Spacer(Modifier.height(8.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(modifier = Modifier.weight(1f)) {
-                FormSearchSelect(
-                    label = "时",
-                    options = (0..23).map { "%02d".format(it) },
-                    selected = "%02d".format(hour),
-                    onSelect = { hour = it.toIntOrNull() ?: hour },
-                )
-            }
-            Box(modifier = Modifier.weight(1f)) {
-                FormSearchSelect(
-                    label = "分",
-                    options = (0..55 step 5).map { "%02d".format(it) },
-                    selected = "%02d".format(minute),
-                    onSelect = { minute = it.toIntOrNull() ?: minute },
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        FormTextField("备注", note, { note = it }, placeholder = "可不填")
-    }
-}
-
-private fun defaultFirstRun(now: Long): Long = now
