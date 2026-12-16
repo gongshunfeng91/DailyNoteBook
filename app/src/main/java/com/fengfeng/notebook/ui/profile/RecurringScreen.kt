@@ -121,6 +121,7 @@ fun RecurringPage(
     viewModel: RecurringViewModel = hiltViewModel(),
 ) {
     val rules by viewModel.rules.collectAsState()
+    val categoryItems by viewModel.categoryItems.collectAsState()
     var editing by remember { mutableStateOf<RecurringRule?>(null) }
     var creating by remember { mutableStateOf(false) }
 
