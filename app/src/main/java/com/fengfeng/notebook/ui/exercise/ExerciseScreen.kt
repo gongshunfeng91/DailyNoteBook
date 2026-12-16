@@ -367,7 +367,14 @@ fun ExerciseScreen(viewModel: ExerciseViewModel = hiltViewModel()) {
                                         subtitle = listOfNotNull(
                                             timeOfDay(record.date),
                                             "${record.durationMin} 分钟",
-                                            record.note.takeIf { it.isNotBlank() },
+                                            record.count?.let { value ->
+                                                val text = if (value % 1.0 == 0.0) {
+                                                    value.toLong().toString()
+                                                } else {
+                                                    "%.2f".format(value).trimEnd('0').trimEnd('.')
+                                                }
+                                                text + record.unit.ifBlank { "" }
+                                            },
                                         ).joinToString("  |  "),
                                         subtitleStyle = MaterialTheme.typography.bodySmall
                                             .copy(fontSize = 12.sp),
@@ -862,11 +869,15 @@ private fun ExerciseTypeRankingDialog(
                                     subtitle = listOfNotNull(
                                         timeOfDay(record.date),
                                         "${record.durationMin} 分钟",
-                                        record.count?.let {
-                                            "%.2f".format(it) + record.unit.ifBlank { "" }
+                                        record.count?.let { value ->
+                                            val text = if (value % 1.0 == 0.0) {
+                                                value.toLong().toString()
+                                            } else {
+                                                "%.2f".format(value).trimEnd('0').trimEnd('.')
+                                            }
+                                            text + record.unit.ifBlank { "" }
                                         },
                                         record.weightKg?.let { "%.1f kg".format(it) },
-                                        record.note.takeIf { it.isNotBlank() },
                                     ).joinToString("  |  "),
                                     subtitleStyle = MaterialTheme.typography.bodySmall
                                         .copy(fontSize = 12.sp),
