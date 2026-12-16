@@ -109,11 +109,15 @@ class RecurringViewModel @Inject constructor(
     fun setEnabled(rule: RecurringRule, enabled: Boolean) {
         viewModelScope.launch {
             ruleDao.upsert(rule.copy(enabled = enabled, updatedAt = System.currentTimeMillis()))
+            manager.reschedule()
         }
     }
 
     fun delete(rule: RecurringRule) {
-        viewModelScope.launch { ruleDao.delete(rule) }
+        viewModelScope.launch {
+            ruleDao.delete(rule)
+            manager.reschedule()
+        }
     }
 }
 
@@ -136,7 +140,8 @@ private data class PendingSave(
 
 @Composable
 fun RecurringPage(
-    createSignal: Int,
+    openCreate: Boolean,
+    onCreateHandled: () -> Unit,
     viewModel: RecurringViewModel = hiltViewModel(),
 ) {
     val rules by viewModel.rules.collectAsState()
@@ -147,8 +152,11 @@ fun RecurringPage(
     var pendingSave by remember { mutableStateOf<PendingSave?>(null) }
     var pendingDelete by remember { mutableStateOf<RecurringRule?>(null) }
 
-    LaunchedEffect(createSignal) {
-        if (createSignal > 0) creating = true
+    LaunchedEffect(openCreate) {
+        if (openCreate) {
+            creating = true
+            onCreateHandled()
+        }
     }
 
     LazyColumn(
@@ -379,7 +387,6 @@ private fun RecurringRuleCard(
         "支出" -> AmountExpense
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val badgeText = if (rule.enabled) "正在运行" else "已停用"
     val primary = MaterialTheme.colorScheme.primary
 
     Surface(
@@ -459,20 +466,6 @@ private fun RecurringRuleCard(
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (rule.enabled) primary.copy(alpha = 0.12f) else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            },
-                        ) {
-                            Text(
-                                text = badgeText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (rule.enabled) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
                         com.fengfeng.notebook.ui.common.StretchySwitch(
                             checked = rule.enabled,
                             onCheckedChange = onToggle,

@@ -721,7 +721,7 @@ fun ProfileScreen(
     val activity = context as? Activity
 
     var page by remember { mutableStateOf(ProfilePage.MAIN) }
-    var recurringCreate by remember { mutableIntStateOf(0) }
+    var recurringOpenCreate by remember { mutableStateOf(false) }
     var showLogout by remember { mutableStateOf(false) }
     var mobile by remember { mutableStateOf("") }
 
@@ -759,7 +759,7 @@ fun ProfileScreen(
                     },
                     actions = {
                         if (page == ProfilePage.RECURRING) {
-                            TextButton(onClick = { recurringCreate += 1 }) {
+                            TextButton(onClick = { recurringOpenCreate = true }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Add,
                                     contentDescription = null,
@@ -825,7 +825,10 @@ fun ProfileScreen(
                         onNotifyError = viewModel::setNotifyOnError,
                         onRestore = viewModel::restoreDatabase,
                     )
-                    ProfilePage.RECURRING -> RecurringPage(createSignal = recurringCreate)
+                    ProfilePage.RECURRING -> RecurringPage(
+                        openCreate = recurringOpenCreate,
+                        onCreateHandled = { recurringOpenCreate = false },
+                    )
                     ProfilePage.ABOUT -> AboutPage()
                 }
 

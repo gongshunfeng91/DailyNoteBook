@@ -104,7 +104,16 @@ class RecurringManager @Inject constructor(
             }
         }
         if (runs.isNotEmpty()) notifyRuns(runs)
+        reschedule()
         return runs
+    }
+
+    /** 按所有启用规则里最早的下次执行时间，重排后台任务 */
+    suspend fun reschedule() {
+        val next = ruleDao.all()
+            .filter { it.enabled && it.nextRunAt > 0L }
+            .minOfOrNull { it.nextRunAt }
+        RecurringScheduler.scheduleNext(context, next)
     }
 
     /**
@@ -128,6 +137,7 @@ class RecurringManager @Inject constructor(
             )
         )
         if (runs.isNotEmpty()) notifyRuns(runs)
+        reschedule()
         return runs
     }
 
