@@ -5,9 +5,9 @@
 数据只存在自己手机里，可以打包备份到自己邮箱，也可以同步到你自己的飞书多维表格——没有账号、没有云端服务器、没有广告。
 
 - **下载地址：**
-https://gitee.com/gongshunfeng91_0/fengfeng-note-book/releases
+https://gitee.com/gongshunfeng91_0/daily-note-book/releases
 - **项目地址：**
-https://gitee.com/gongshunfeng91_0/fengfeng-note-book
+https://gitee.com/gongshunfeng91_0/daily-note-book
 
 ![记账明细](docs/APP截图和视频/2-记账明细.jpg)
 
@@ -24,7 +24,7 @@ https://gitee.com/gongshunfeng91_0/fengfeng-note-book
 
 ## 快速开始
 
-1. 从 [Releases](https://gitee.com/gongshunfeng91_0/fengfeng-note-book/releases/tag/V1.0.0) 下载安装包（正式证书签名，可直接装机），或按 `docs/技术方案.md` 自行编译。
+1. 从 [Releases](https://gitee.com/gongshunfeng91_0/daily-note-book/releases/tag/V1.0.0) 下载安装包（正式证书签名，可直接装机），或按 `docs/技术方案.md` 自行编译。
 2. 首次打开会进入配置向导，五步都可以跳过：邮箱备份 → 飞书应用 → 飞书登录 → AI 配置 → 基本设置。
 3. 想要语音录入，去「我的 → AI配置」填好语音识别和大模型的 Key、模型 ID；想要备份，去「我的 → 邮箱备份」；想要同步，去「我的 → 飞书应用」和飞书登录。
 
