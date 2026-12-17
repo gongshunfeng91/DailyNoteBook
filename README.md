@@ -4,10 +4,14 @@
 
 数据只存在自己手机里，可以打包备份到自己邮箱，也可以同步到你自己的飞书多维表格——没有账号、没有云端服务器、没有广告。
 
-- **下载地址：**
-https://gitee.com/gongshunfeng91_0/daily-note-book/releases
-- **项目地址：**
-https://gitee.com/gongshunfeng91_0/daily-note-book
+1. 国内建议访问Gitee：
+- 项目地址：https://gitee.com/gongshunfeng91_0/daily-note-book
+- 下载地址：https://gitee.com/gongshunfeng91_0/daily-note-book/releases
+
+2. Github：
+- 项目地址：https://github.com/gongshunfeng91/DailyNoteBook
+- 下载地址：https://github.com/gongshunfeng91/DailyNoteBook/releases
+
 
 ![记账明细](docs/APP截图和视频/2-记账明细.jpg)
 
