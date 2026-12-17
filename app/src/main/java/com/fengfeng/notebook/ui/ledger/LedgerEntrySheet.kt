@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -188,6 +189,14 @@ fun LedgerEntrySheet(
                 categoryItems.filter { it.name in categories }
             }
     }
+    val categoryRowState = rememberLazyListState()
+    // 打开新增/编辑时自动横向滚到已选中的分类（两行一列）
+    LaunchedEffect(visibleCategories, category) {
+        if (category.isNotBlank()) {
+            val index = visibleCategories.indexOfFirst { it.name == category }
+            if (index >= 0) categoryRowState.scrollToItem(index / 2)
+        }
+    }
 
     LaunchedEffect(categoryItems, direction) {
         if (!draftCategoryApplied && categoryItems.isNotEmpty()) {
@@ -346,6 +355,7 @@ fun LedgerEntrySheet(
 
             // 分类：两行、连续横向滚动（不吸附）
             LazyRow(
+                state = categoryRowState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),

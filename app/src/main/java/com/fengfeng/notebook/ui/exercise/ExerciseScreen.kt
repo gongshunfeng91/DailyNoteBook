@@ -1091,7 +1091,14 @@ private fun SportTypeGrid(
     onSelect: (String) -> Unit,
     onManage: () -> Unit,
 ) {
+    val rowState = rememberLazyListState()
+    // 打开新增/编辑时自动横滑到已选中的运动类型
+    LaunchedEffect(types, selected) {
+        val index = types.indexOf(selected)
+        if (index >= 0) rowState.scrollToItem(index)
+    }
     LazyRow(
+        state = rowState,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

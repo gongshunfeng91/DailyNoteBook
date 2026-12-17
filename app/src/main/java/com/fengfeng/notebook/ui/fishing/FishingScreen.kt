@@ -1197,7 +1197,14 @@ private fun FishSpeciesGrid(
     onSelect: (String) -> Unit,
     onManage: () -> Unit,
 ) {
+    val rowState = rememberLazyListState()
+    // 打开新增/编辑时自动横滑到已选中的鱼种
+    LaunchedEffect(species, selected) {
+        val index = species.indexOf(selected)
+        if (index >= 0) rowState.scrollToItem(index)
+    }
     LazyRow(
+        state = rowState,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
