@@ -172,6 +172,10 @@ class SyncEngine @Inject constructor(
                 skipped += table.label
                 continue
             }
+            // 先看有没有要推的改动；没有脏数据就不要碰网络，
+            // 否则后台自动同步在断网/弱网时会对三张空选项表各报一次失败，凭空弹出「同步失败：3 条」
+            val dirty = options.dirty(kind)
+            if (dirty.isEmpty()) continue
             onProgress("正在上传「${table.label}」…")
 
             val hasUsage = kind == OptionKind.LEDGER_CATEGORY
@@ -184,12 +188,12 @@ class SyncEngine @Inject constructor(
             } catch (e: FeishuPermissionException) {
                 return SyncReport(pushed, 0, failed, skipped, e.message)
             } catch (e: Exception) {
-                failed++
+                failed += dirty.size
+                dirty.forEach { options.markError(it.id, e.message ?: "上传失败") }
                 Log.w(TAG, "补建选项表列失败：${e.message}")
                 continue
             }
 
-            val dirty = options.dirty(kind)
             val newOptions = dirty.filter { it.remoteId.isNullOrBlank() }.toMutableList()
             val changedOptions = dirty.filterNot { it.remoteId.isNullOrBlank() }.toMutableList()
 
