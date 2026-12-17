@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MailBackupRecord::class,
         RecurringRule::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -45,6 +45,23 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "fengfengnote.db"
+
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 记账记录与周期规则的收支统一为「支出 / 入账 / 不计入收支」
+                listOf("ledger_entry", "recurring_rule").forEach { table ->
+                    db.execSQL("UPDATE $table SET direction = '入账' WHERE direction IN ('收入', '入账')")
+                    db.execSQL(
+                        "UPDATE $table SET direction = '不计入收支' " +
+                            "WHERE direction IN ('不计入', '通用', '不计入收支')"
+                    )
+                    db.execSQL(
+                        "UPDATE $table SET direction = '支出' " +
+                            "WHERE direction NOT IN ('支出', '入账', '不计入收支')"
+                    )
+                }
+            }
+        }
 
         val MIGRATION_15_16 = object : Migration(15, 16) {
             override fun migrate(db: SupportSQLiteDatabase) {

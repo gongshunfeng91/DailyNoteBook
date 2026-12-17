@@ -195,8 +195,12 @@ class HomeViewModel @Inject constructor(
             .minByOrNull { daysUntilNextBirthday(it.thisYearSolar) }
 
         HomeStats(
-            monthExpense = monthLedgers.filter { it.direction == "支出" }.sumOf { it.amount },
-            monthIncome = monthLedgers.filter { it.direction == "收入" }.sumOf { it.amount },
+            monthExpense = monthLedgers.filter {
+                it.direction == com.fengfeng.notebook.data.db.LedgerDirection.EXPENSE
+            }.sumOf { it.amount },
+            monthIncome = monthLedgers.filter {
+                it.direction == com.fengfeng.notebook.data.db.LedgerDirection.INCOME
+            }.sumOf { it.amount },
             exerciseCount = monthExercises.size,
             exerciseMinutes = monthExercises.sumOf { it.durationMin },
             socialSent = monthSocials.filter { it.direction == "送出" }.sumOf { it.amount },

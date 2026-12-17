@@ -67,7 +67,9 @@ object VoiceEntryParser {
         return when (obj.str("module")) {
             "记账" -> ParsedEntry.Ledger(
                 direction = obj.str("direction")
-                    .takeIf { it in listOf("支出", "收入", "不计入", "不计入收支", "入账") }
+                    .takeIf {
+                        it in listOf("支出", "入账", "不计入收支", "收入", "不计入", "通用")
+                    }
                     ?.let { com.fengfeng.notebook.data.db.normalizeLedgerDirection(it) }
                     ?: throw IllegalArgumentException("收支方向无效"),
                 category = obj.str("category")

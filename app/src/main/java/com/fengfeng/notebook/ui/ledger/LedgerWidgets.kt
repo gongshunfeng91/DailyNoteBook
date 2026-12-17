@@ -79,6 +79,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.commandiron.wheel_picker_compose.core.WheelPickerDefaults
 import com.commandiron.wheel_picker_compose.core.WheelTextPicker
+import com.fengfeng.notebook.data.db.LedgerDirection
 import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.ui.common.GroupCard
 import com.fengfeng.notebook.ui.common.GroupHeader
@@ -1090,7 +1091,9 @@ fun LazyListScope.statsItems(
 ) {
     val isExpense = mode == 0
     val accent = if (isExpense) AmountExpense else AmountIncome
-    val source = items.filter { if (isExpense) it.direction == "支出" else it.direction == "收入" }
+    val source = items.filter {
+        if (isExpense) it.direction == LedgerDirection.EXPENSE else it.direction == LedgerDirection.INCOME
+    }
     val total = source.sumOf { it.amount }
     val byCategory = source
         .groupBy { it.category }

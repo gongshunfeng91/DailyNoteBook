@@ -90,24 +90,25 @@ object Attach {
     }
 }
 
-/**
- * 收支方向的口径转换。
- *
- * App 内部用「收入 / 不计入收支」，多维表格的单选只有「支出 / 入账 / 不计入收支」。
- * 直接把「收入」写进单选会被飞书判作非法选项，表现出来就是收支单元格被清空。
- */
-/** 把各种历史/云端写法统一成 App 内部口径：支出 / 收入 / 不计入 */
-fun normalizeLedgerDirection(value: String): String = when (value.trim()) {
-    "收入", "入账" -> "收入"
-    "不计入", "不计入收支", "通用" -> "不计入"
-    else -> "支出"
+/** 记账收支的三大分类：本地库、界面、飞书多维表格统一只用这三个值 */
+object LedgerDirection {
+    const val EXPENSE = "支出"
+    const val INCOME = "入账"
+    const val OTHER = "不计入收支"
+
+    val ALL = listOf(EXPENSE, INCOME, OTHER)
+
+    /** 历史/云端/语音里的旧写法统一归到三大分类 */
+    fun normalize(value: String): String = when (value.trim()) {
+        INCOME, "收入" -> INCOME
+        OTHER, "不计入", "通用" -> OTHER
+        else -> EXPENSE
+    }
 }
 
-fun ledgerDirectionToCloud(value: String): String = when (normalizeLedgerDirection(value)) {
-    "收入" -> "入账"
-    "不计入" -> "不计入收支"
-    else -> "支出"
-}
+fun normalizeLedgerDirection(value: String): String = LedgerDirection.normalize(value)
+
+fun ledgerDirectionToCloud(value: String): String = normalizeLedgerDirection(value)
 
 fun ledgerDirectionFromCloud(value: String): String = normalizeLedgerDirection(value)
 
@@ -125,7 +126,7 @@ data class LedgerEntry(
 
     /** 记账日期（当天 00:00 的毫秒） */
     val date: Long,
-    /** 支出 / 收入 */
+    /** 支出 / 入账 / 不计入收支 */
     val direction: String = "支出",
     /** 金额（元），两位小数 */
     val amount: Double = 0.0,

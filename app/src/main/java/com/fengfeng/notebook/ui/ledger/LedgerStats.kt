@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.fengfeng.notebook.data.db.LedgerDirection
 import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.ui.common.GroupCard
 import com.fengfeng.notebook.ui.common.GroupHeader
@@ -90,7 +91,7 @@ fun LazyListScope.statsItems(
     val isExpense = mode == 0
     val accent = if (isExpense) AmountExpense else AmountIncome
     val source = items.filter {
-        if (isExpense) it.direction == "支出" else it.direction == "收入"
+        if (isExpense) it.direction == LedgerDirection.EXPENSE else it.direction == LedgerDirection.INCOME
     }
     val total = source.sumOf { it.amount }
     val byCategory = source
@@ -606,7 +607,7 @@ private fun RankingRow(
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = (if (entry.direction == "支出") "-" else "") + money(entry.amount),
+                    text = (if (entry.direction == LedgerDirection.EXPENSE) "-" else "") + money(entry.amount),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFeatureSettings = "tnum",
                     ),

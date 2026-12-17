@@ -8,7 +8,7 @@ object AiPrompt {
 支持的模块：记账、运动、人情、钓鱼、生日。
 
 字段规则：
-- 记账：direction 只能是 支出 / 收入 / 不计入收支；category 必须从系统分类中选择，不存在时使用“其他”；amount 为数字；detail 为消费明细项，尽量补充一下；payment 支付方式，可选。
+- 记账：direction 只能是 支出 / 入账 / 不计入收支；category 必须从系统分类中选择，不存在时使用“其他”；amount 为数字；detail 为消费明细项，尽量补充一下；payment 支付方式，可选。
 - 运动：type 必须从系统运动类型中选择，不存在时使用“其他”；durationMin 为整数分钟；
   count 是「数量」，跑步/骑行/游泳填公里，跳绳/俯卧撑等填个数，可带小数；
   unit 是数量单位，优先使用：${options.exerciseUnits.joinToString(" / ").ifBlank { "个 / 次 / 组 / 趟 / 公里 / 场" }}；

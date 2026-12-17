@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.util.Log
 import com.fengfeng.notebook.data.ai.VoiceOptionResolver
+import com.fengfeng.notebook.data.db.LedgerDirection
 import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.data.db.OptionItem
 import com.fengfeng.notebook.data.db.OptionSeeds
@@ -99,14 +100,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 方向选项：值保持与飞书单选一致，界面文案单独映射 */
-val LEDGER_DIRECTION_VALUES = listOf("支出", "收入", "不计入")
+/** 收支三大分类：支出 / 入账 / 不计入收支（与本地库、飞书单选完全一致） */
+val LEDGER_DIRECTION_VALUES = LedgerDirection.ALL
 
-private fun directionLabel(value: String): String = when (value) {
-    "收入" -> "入账"
-    "不计入" -> "不计入收支"
-    else -> "支出"
-}
+private fun directionLabel(value: String): String = LedgerDirection.normalize(value)
 
 /**
  * 添加记录：按参考图做的全屏输入页。
@@ -153,9 +150,9 @@ fun LedgerEntrySheet(
     }
     fun firstCategoryFor(dir: String): String {
         val targetUsage = when (dir) {
-            "支出" -> USAGE_EXPENSE
-            "收入" -> USAGE_INCOME
-            else -> USAGE_BOTH
+            LedgerDirection.INCOME -> USAGE_INCOME
+            LedgerDirection.OTHER -> USAGE_BOTH
+            else -> USAGE_EXPENSE
         }
         return categoryItems
             .firstOrNull { OptionSeeds.normalizeUsage(it.usageType) == targetUsage }
@@ -180,9 +177,9 @@ fun LedgerEntrySheet(
     var newCategoryName by remember { mutableStateOf("") }
 
     val usage = when (direction) {
-        "支出" -> USAGE_EXPENSE
-        "收入" -> USAGE_INCOME
-        else -> USAGE_BOTH
+        LedgerDirection.INCOME -> USAGE_INCOME
+        LedgerDirection.OTHER -> USAGE_BOTH
+        else -> USAGE_EXPENSE
     }
     val visibleCategories = remember(categoryItems, usage) {
         categoryItems
@@ -257,9 +254,9 @@ fun LedgerEntrySheet(
                             onClick = {
                                 direction = value
                                 val nextUsage = when (value) {
-                                    "支出" -> USAGE_EXPENSE
-                                    "收入" -> USAGE_INCOME
-                                    else -> USAGE_BOTH
+                                    LedgerDirection.INCOME -> USAGE_INCOME
+                                    LedgerDirection.OTHER -> USAGE_BOTH
+                                    else -> USAGE_EXPENSE
                                 }
                                 val stillAvailable = categoryItems.any {
                                     it.name == category &&

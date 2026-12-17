@@ -51,6 +51,7 @@ import androidx.lifecycle.viewModelScope
 import com.fengfeng.notebook.data.ai.VoiceDraft
 import com.fengfeng.notebook.data.ai.toEntity
 import com.fengfeng.notebook.data.db.LedgerDao
+import com.fengfeng.notebook.data.db.LedgerDirection
 import com.fengfeng.notebook.data.db.LedgerEntry
 import com.fengfeng.notebook.data.db.OptionItem
 import com.fengfeng.notebook.data.db.OptionKind
@@ -261,9 +262,9 @@ fun LedgerScreen(
     val visibleItems = monthItems.filter { categoryFilter == null || it.category == categoryFilter }
     val statsLabel = dateFilterLabel(monthStart, customStart, customEnd)
     // 顶部总支出/总收入跟随「时间 + 分类」筛选一起求和
-    val expense = visibleItems.filter { it.direction == "支出" }.sumOf { it.amount }
-    val income = visibleItems.filter { it.direction == "收入" }.sumOf { it.amount }
-    val unincluded = visibleItems.filter { it.direction == "不计入" }.sumOf { it.amount }
+    val expense = visibleItems.filter { it.direction == LedgerDirection.EXPENSE }.sumOf { it.amount }
+    val income = visibleItems.filter { it.direction == LedgerDirection.INCOME }.sumOf { it.amount }
+    val unincluded = visibleItems.filter { it.direction == LedgerDirection.OTHER }.sumOf { it.amount }
 
     var tab by remember { mutableIntStateOf(0) }
     var statsMode by remember { mutableIntStateOf(0) }
@@ -354,8 +355,8 @@ fun LedgerScreen(
                 stickyHeader(key = "h$date") {
                     LedgerStickyHeader(
                         date = date,
-                        out = dayItems.filter { it.direction == "支出" }.sumOf { it.amount },
-                        income = dayItems.filter { it.direction == "收入" }.sumOf { it.amount },
+                        out = dayItems.filter { it.direction == LedgerDirection.EXPENSE }.sumOf { it.amount },
+                        income = dayItems.filter { it.direction == LedgerDirection.INCOME }.sumOf { it.amount },
                     )
                 }
                 item(key = "g$date") {
@@ -366,8 +367,8 @@ fun LedgerScreen(
                     ) {
                         dayItems.forEachIndexed { index, entry ->
                             val (amountColor, sign) = when (entry.direction) {
-                                "收入" -> AmountIncome to "+"
-                                "不计入" -> AmountNeutral to ""
+                                LedgerDirection.INCOME -> AmountIncome to "+"
+                                LedgerDirection.OTHER -> AmountNeutral to ""
                                 else -> AmountExpense to "-"
                             }
                             ListRow(
@@ -416,9 +417,9 @@ fun LedgerScreen(
     }
 
     statsCategory?.let { name ->
-        val direction = if (statsMode == 0) "支出" else "入账"
+        val direction = if (statsMode == 0) LedgerDirection.EXPENSE else LedgerDirection.INCOME
         val entries = visibleItems.filter {
-            it.category == name && it.direction == if (statsMode == 0) "支出" else "收入"
+            it.category == name && it.direction == if (statsMode == 0) LedgerDirection.EXPENSE else LedgerDirection.INCOME
         }
         LedgerRankingScreen(
             title = "$statsLabel$name\u5171$direction",
@@ -434,9 +435,9 @@ fun LedgerScreen(
     }
 
     if (showAllRanking) {
-        val direction = if (statsMode == 0) "支出" else "入账"
+        val direction = if (statsMode == 0) LedgerDirection.EXPENSE else LedgerDirection.INCOME
         val entries = visibleItems.filter {
-            it.direction == if (statsMode == 0) "支出" else "收入"
+            it.direction == if (statsMode == 0) LedgerDirection.EXPENSE else LedgerDirection.INCOME
         }
         LedgerRankingScreen(
             title = "$statsLabel\u5171$direction",

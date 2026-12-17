@@ -32,8 +32,12 @@ class MonthlyReportBuilder @Inject constructor(
         val socials = social.all().filter { it.date in from..to }
         val fishings = fishing.all().filter { it.date in from..to }
 
-        val expense = ledgers.filter { it.direction == "支出" }.sumOf { it.amount }
-        val income = ledgers.filter { it.direction == "收入" }.sumOf { it.amount }
+        val expense = ledgers.filter {
+            it.direction == com.fengfeng.notebook.data.db.LedgerDirection.EXPENSE
+        }.sumOf { it.amount }
+        val income = ledgers.filter {
+            it.direction == com.fengfeng.notebook.data.db.LedgerDirection.INCOME
+        }.sumOf { it.amount }
         val sent = socials.filter { it.direction == "送出" }.sumOf { it.amount }
         val received = socials.filter { it.direction == "收到" }.sumOf { it.amount }
 

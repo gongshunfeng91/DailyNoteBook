@@ -383,7 +383,7 @@ private fun RecurringRuleCard(
     onClick: () -> Unit,
 ) {
     val amountColor = when (rule.direction) {
-        "收入" -> AmountIncome
+        "入账" -> AmountIncome
         "支出" -> AmountExpense
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -405,7 +405,7 @@ private fun RecurringRuleCard(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = when (rule.direction) {
-                                "收入" -> "收"
+                                "入账" -> "收"
                                 "支出" -> "支"
                                 else -> "账"
                             },

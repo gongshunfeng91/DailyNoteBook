@@ -174,7 +174,11 @@ class RecurringManager @Inject constructor(
             )
         }
         val body = runs.joinToString("\n") { run ->
-            val sign = if (run.direction == "收入") "+" else if (run.direction == "支出") "-" else ""
+            val sign = when (run.direction) {
+                "入账" -> "+"
+                "支出" -> "-"
+                else -> ""
+            }
             "${run.title}  $sign¥%.2f".format(run.amount)
         }
         val intent = Intent(context, MainActivity::class.java)
