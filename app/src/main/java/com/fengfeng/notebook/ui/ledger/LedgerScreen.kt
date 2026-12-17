@@ -260,8 +260,9 @@ fun LedgerScreen(
     }
     val visibleItems = monthItems.filter { categoryFilter == null || it.category == categoryFilter }
     val statsLabel = dateFilterLabel(monthStart, customStart, customEnd)
-    val expense = monthItems.filter { it.direction == "支出" }.sumOf { it.amount }
-    val income = monthItems.filter { it.direction == "收入" }.sumOf { it.amount }
+    // 顶部总支出/总收入跟随「时间 + 分类」筛选一起求和
+    val expense = visibleItems.filter { it.direction == "支出" }.sumOf { it.amount }
+    val income = visibleItems.filter { it.direction == "收入" }.sumOf { it.amount }
 
     var tab by remember { mutableIntStateOf(0) }
     var statsMode by remember { mutableIntStateOf(0) }
@@ -317,14 +318,13 @@ fun LedgerScreen(
                         onMonthClick = { showMonthPicker = true },
                         onCategoryClick = { showCategoryPicker = true },
                         headerColor = headerColor,
-                        showCategoryFilter = tab == 0,
+                        showCategoryFilter = true,
                     )
                 }
 
                 if (tab == 1) {
                     statsItems(
                         items = visibleItems,
-                        allItems = items,
                         mode = statsMode,
                         onModeChange = { statsMode = it },
                         monthLabel = statsLabel,

@@ -78,7 +78,6 @@ private fun fmtDay(millis: Long): String =
 /** 统计 tab：构成 / 每日对比 / 月度对比 / 排行 */
 fun LazyListScope.statsItems(
     items: List<LedgerEntry>,
-    allItems: List<LedgerEntry>,
     mode: Int,
     onModeChange: (Int) -> Unit,
     monthLabel: String,
@@ -210,10 +209,9 @@ fun LazyListScope.statsItems(
         }
     }
 
-    // 3. 月度对比：显示当前筛选范围内全部月份
-    val monthly = allItems.filter {
-        if (isExpense) it.direction == "支出" else it.direction == "收入"
-    }.groupBy { monthStartOf(it.date) }
+    // 3. 月度对比：只统计当前「时间 + 分类」筛选范围内的记录
+    val monthly = source
+        .groupBy { monthStartOf(it.date) }
         .map { (month, list) -> month to list.sumOf { it.amount } }
         .sortedBy { it.first }
     item(key = "stats-monthly") {
@@ -236,10 +234,9 @@ fun LazyListScope.statsItems(
         }
     }
 
-    // 4. 年度对比
-    val yearly = allItems.filter {
-        if (isExpense) it.direction == "支出" else it.direction == "收入"
-    }.groupBy { yearStartOf(it.date) }
+    // 4. 年度对比：只统计当前「时间 + 分类」筛选范围内的记录
+    val yearly = source
+        .groupBy { yearStartOf(it.date) }
         .map { (year, list) -> year to list.sumOf { it.amount } }
         .sortedBy { it.first }
     item(key = "stats-yearly") {
