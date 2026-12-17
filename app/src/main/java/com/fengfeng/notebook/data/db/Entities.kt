@@ -96,18 +96,20 @@ object Attach {
  * App 内部用「收入 / 不计入收支」，多维表格的单选只有「支出 / 入账 / 不计入收支」。
  * 直接把「收入」写进单选会被飞书判作非法选项，表现出来就是收支单元格被清空。
  */
-fun ledgerDirectionToCloud(value: String): String = when (value.trim()) {
-    "收入" -> "入账"
-    "不计入" -> "不计入收支"
-    "" -> "支出"
-    else -> value.trim()
+/** 把各种历史/云端写法统一成 App 内部口径：支出 / 收入 / 不计入 */
+fun normalizeLedgerDirection(value: String): String = when (value.trim()) {
+    "收入", "入账" -> "收入"
+    "不计入", "不计入收支", "通用" -> "不计入"
+    else -> "支出"
 }
 
-fun ledgerDirectionFromCloud(value: String): String = when (value.trim()) {
-    "入账" -> "收入"
-    "" -> "支出"
-    else -> value.trim()
+fun ledgerDirectionToCloud(value: String): String = when (normalizeLedgerDirection(value)) {
+    "收入" -> "入账"
+    "不计入" -> "不计入收支"
+    else -> "支出"
 }
+
+fun ledgerDirectionFromCloud(value: String): String = normalizeLedgerDirection(value)
 
 // ──────────────────────────────────────────────
 // 记账

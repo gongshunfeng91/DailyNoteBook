@@ -139,7 +139,11 @@ fun LedgerEntrySheet(
         confirmValueChange = { it != SheetValue.Hidden },
     )
 
-    var direction by remember { mutableStateOf(initial?.direction ?: "支出") }
+    var direction by remember {
+        mutableStateOf(
+            com.fengfeng.notebook.data.db.normalizeLedgerDirection(initial?.direction.orEmpty())
+        )
+    }
     var amount by remember {
         mutableStateOf(
             initial?.amount?.let { value ->
