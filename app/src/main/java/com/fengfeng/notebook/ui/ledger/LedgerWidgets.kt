@@ -221,6 +221,7 @@ fun LedgerHeader(
     categoryLabel: String,
     expense: Double,
     income: Double,
+    unincluded: Double = 0.0,
     tab: Int,
     onTabChange: (Int) -> Unit,
     onMonthClick: () -> Unit,
@@ -333,23 +334,31 @@ fun LedgerHeader(
             }
         }
 
-        // 第二行：总支出 + 总入账，居左
+        // 第二行：总支出 + 总入账 + 未计入，居左
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 text = "总支出¥${money(expense)}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = Color.White,
+                maxLines = 1,
             )
-            Spacer(Modifier.width(12.dp))
             Text(
                 text = "总入账¥${money(income)}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = Color.White.copy(alpha = 0.9f),
+                maxLines = 1,
+            )
+            Text(
+                text = "未计入¥${money(unincluded)}",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 1,
             )
         }
 

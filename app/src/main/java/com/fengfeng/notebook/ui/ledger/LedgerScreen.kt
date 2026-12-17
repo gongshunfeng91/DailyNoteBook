@@ -263,6 +263,7 @@ fun LedgerScreen(
     // 顶部总支出/总收入跟随「时间 + 分类」筛选一起求和
     val expense = visibleItems.filter { it.direction == "支出" }.sumOf { it.amount }
     val income = visibleItems.filter { it.direction == "收入" }.sumOf { it.amount }
+    val unincluded = visibleItems.filter { it.direction == "不计入" }.sumOf { it.amount }
 
     var tab by remember { mutableIntStateOf(0) }
     var statsMode by remember { mutableIntStateOf(0) }
@@ -313,6 +314,7 @@ fun LedgerScreen(
                         categoryLabel = categoryFilter ?: "全部类型",
                         expense = expense,
                         income = income,
+                        unincluded = unincluded,
                         tab = tab,
                         onTabChange = { tab = it },
                         onMonthClick = { showMonthPicker = true },
